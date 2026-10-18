@@ -47,11 +47,12 @@ Bonus : 4. Limoilou (ruelles vertes, triplex) · 5. Charlesbourg (Trait-Carré, 
 - `audio.js`, `music.js` : moteur sonore repris de True North Dragons
 - `tribu-music.js` : musique originale de La Tribu (chiptune Web Audio, aucun fichier son) : un thème par quartier (reel à l'accordéon à Sainte-Foy, funk du soir à Saint-Roch, clochettes d'hiver dans le Vieux-Québec, été sautillant à Limoilou, flûte de printemps à Charlesbourg, finale épique sur les ponts), thème du boss, Survie, titre, choix des quartiers et jingles ; plus les nouveaux effets (tempête, référendum, nid-de-poule, foreuse, klaxon de chantier, record…)
 - PWA : `manifest.webmanifest`
-- Tests : `node tools/bot.js [url] [cartes] [essais]` (env `DIFF=0|1|2`, `SURV=1`, `POW=0`), `tools/allbot.sh` (3 difficultés en parallèle), `node tools/features.js` (captures des nouveautés) et `node tools/ui.js [url]` (clics, toucher, clavier), `node tools/music.js [dossier]` (rendu hors ligne de chaque chanson + effets, écrit des .wav si un dossier est donné). Captures dans `shots/`.
+- Tests : `node tools/bot.js [url] [cartes] [essais]` (env `DIFF=0|1|2`, `SURV=1`, `POW=0`), `tools/allbot.sh` (3 difficultés en parallèle), `node tools/features.js` (captures des nouveautés) et `node tools/ui.js [url]` (clics, toucher, clavier), `node tools/lisib.js avant|apres [scènes]` (captures de lisibilité bureau 1280x720 + Pixel 7 paysage, env `URL=` pour une autre version), `node tools/music.js [dossier]` (rendu hors ligne de chaque chanson + effets, écrit des .wav si un dossier est donné). Captures dans `shots/`.
 
 ## Graphismes et crédits
 - Sprites dessinés par le code en résolution double (`sprites.js`) : ombrage 4 tons, contour automatique, animations repos/attaque, niveaux visibles (foulard, épinglette, socle, drapeau).
 - Cartes rendues une fois en cache (`maps.js`) : Sainte-Foy en automne, Saint-Roch le soir (lampadaires et fenêtres allumés), Vieux-Québec en hiver (remparts, hôtel de ville, château).
 - Fonds du titre et de la BD (`assets/titlebg.jpg`, `assets/intro1.jpg`) repris de True North Dragons (même auteur).
-- Polices sous licence SIL OFL 1.1 : Pixelify Sans (The Pixelify Sans Project Authors) et Press Start 2P (The Press Start 2P Project Authors), voir `assets/fonts/OFL-*.txt`.
+- Polices sous licence SIL OFL 1.1 : Jersey 10 (The Soft Type Project Authors) et Press Start 2P (The Press Start 2P Project Authors), voir `assets/fonts/OFL-*.txt`.
 - `node tools/scenes.js <préfixe>` : captures déterministes (titre, 3 cartes, boss) pour comparer avant/après.
+- Lisibilité : le canevas est dessiné à la résolution réelle de l'écran (taille affichée × densité de pixels) ; le texte (Jersey 10, taille minimale, contour et ombre) reste net sur téléphone comme sur grand écran.
