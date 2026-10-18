@@ -38,6 +38,7 @@ for(let r=0;r<RUNS;r++)for(const mi of MAPS_){
   if((shot===0&&info.w>=2&&info.n>6)||(shot===1&&info.w>=5&&info.n>8)||(shot===2&&info.boss)){
    await p.evaluate(()=>__game.render());await p.waitForTimeout(60);await p.screenshot({path:`/workspace/la-tribu/shots/bot-map${mi+1}-${['debut','milieu','boss'][shot]}.png`});shot++;}
  }
+ if(await p.evaluate(()=>__game.state)==='play')console.log('BLOQUÉ',await p.evaluate(()=>JSON.stringify({q:__game.G.queue.length,auto:__game.G.auto,can:__game.canCall(),wave:__game.G.wave,en:__game.G.enemies.map(e=>({t:e.type,hp:Math.round(e.hp),s:Math.round(e.s),len:Math.round(e.R.len),under:e.under,x:Math.round(e.x),y:Math.round(e.y),spd:e.spd}))})));
  await p.evaluate(()=>__game.render());await p.waitForTimeout(80);
  const res=await p.evaluate(()=>{const g=__game,G=g.G;const tw={};Object.values(G.towers).forEach(t=>{tw[t.type]=(tw[t.type]||0)+1+t.lv*0;});return{state:g.state,map:G.m.name,mode:G.D.name+(G.surv?' SURVIE':''),score:G.score||0,wave:G.wave+'/'+(G.surv?'∞':G.m.waves.length),patience:G.patience,cost:+G.cost.toFixed(2),kills:G.kills,leaks:G.leaks,appuis:Math.round(G.appuis),simMin:+(G.t/60).toFixed(1),towers:tw,leakLog:JSON.stringify(G.leakLog),dmg:Object.fromEntries(Object.entries(G.dmgLog).map(([k,v])=>[k,Math.round(v)])),pow:JSON.stringify(G.powLog||{}),lv:Object.values(G.towers).map(t=>t.lv+1).join('')};});
  await p.screenshot({path:`/workspace/la-tribu/shots/bot-map${mi+1}-${['facile','normal','difficile'][+(process.env.DIFF??1)]}-fin-${res.state}.png`});
