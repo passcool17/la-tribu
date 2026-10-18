@@ -45,8 +45,9 @@ Bonus : 4. Limoilou (ruelles vertes, triplex) · 5. Charlesbourg (Trait-Carré, 
 ## Technique
 - `game.js` : moteur, interface, écrans · `maps.js` : tracés, emplacements, vagues et rendu des cartes · `sprites.js` : pixel art dessiné par le code (ombrage + contour automatiques)
 - `audio.js`, `music.js` : moteur sonore repris de True North Dragons
+- `tribu-music.js` : musique originale de La Tribu (chiptune Web Audio, aucun fichier son) : un thème par quartier (reel à l'accordéon à Sainte-Foy, funk du soir à Saint-Roch, clochettes d'hiver dans le Vieux-Québec, été sautillant à Limoilou, flûte de printemps à Charlesbourg, finale épique sur les ponts), thème du boss, Survie, titre, choix des quartiers et jingles ; plus les nouveaux effets (tempête, référendum, nid-de-poule, foreuse, klaxon de chantier, record…)
 - PWA : `manifest.webmanifest`
-- Tests : `node tools/bot.js [url] [cartes] [essais]` (env `DIFF=0|1|2`, `SURV=1`, `POW=0`), `tools/allbot.sh` (3 difficultés en parallèle), `node tools/features.js` (captures des nouveautés) et `node tools/ui.js [url]` (clics, toucher, clavier). Captures dans `shots/`.
+- Tests : `node tools/bot.js [url] [cartes] [essais]` (env `DIFF=0|1|2`, `SURV=1`, `POW=0`), `tools/allbot.sh` (3 difficultés en parallèle), `node tools/features.js` (captures des nouveautés) et `node tools/ui.js [url]` (clics, toucher, clavier), `node tools/music.js [dossier]` (rendu hors ligne de chaque chanson + effets, écrit des .wav si un dossier est donné). Captures dans `shots/`.
 
 ## Graphismes et crédits
 - Sprites dessinés par le code en résolution double (`sprites.js`) : ombrage 4 tons, contour automatique, animations repos/attaque, niveaux visibles (foulard, épinglette, socle, drapeau).

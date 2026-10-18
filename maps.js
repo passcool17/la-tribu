@@ -1,7 +1,7 @@
 'use strict';
 // ===== LA TRIBU : les 3 cartes (tracé, emplacements, vagues) et leur rendu pixel art =====
 const MAPS=[
- {name:'SAINTE-FOY',sub:"LE CHEMIN DES BANLIEUSARDS",theme:'autumn',song:'s1',appuis:140,
+ {name:'SAINTE-FOY',sub:"LE CHEMIN DES BANLIEUSARDS",theme:'autumn',song:'lt_foy',appuis:140,
   path:[[-12,60],[110,60],[110,150],[230,150],[230,70],[320,70],[320,175],[396,175]],
   alt:[[[-12,60],[110,60],[110,150],[110,198],[340,198],[340,175],[396,175]]],// embranchement : la rue du bas, plus courte
   pads:[[70,38],[70,84],[130,40],[135,110],[86,128],[170,126],[170,174],[205,104],[255,104],[255,46],[292,98],[345,140],[292,150],[372,200],[200,172],[250,178]],
@@ -14,7 +14,7 @@ const MAPS=[
    [['mixer',2,6],['worker',8,.9,2]],
    [['bur',4,2.5],['consult',8,.8,3],['worker',8,.8,6]],
    [['mixer',4,4],['worker',12,.7,1],['consult',8,.7,8]]]},
- {name:'SAINT-ROCH',sub:"BOULEVARD RENÉ-LÉVESQUE",theme:'city',song:'s2',appuis:180,
+ {name:'SAINT-ROCH',sub:"BOULEVARD RENÉ-LÉVESQUE",theme:'city',song:'lt_roch',appuis:180,
   path:[[-12,40],[150,40],[150,100],[40,100],[40,170],[250,170],[250,60],[340,60],[340,140],[396,140]],
   pads:[[60,70],[110,70],[180,70],[172,24],[15,135],[70,135],[120,148],[180,140],[220,120],[218,196],[280,100],[280,140],[310,30],[312,100],[370,110],[370,170],[105,196]],
   waves:[
@@ -28,7 +28,7 @@ const MAPS=[
    [['mixer',6,2.5],['railman',10,.8,4]],
    [['bur',6,1.5],['worker',14,.5,2],['consult',12,.5,8]],
    [['railer',1,1],['worker',12,.8,4],['mixer',4,3,10]]]},
- {name:'VIEUX-QUÉBEC',sub:"L'HÔTEL DE VILLE, EN PLEIN HIVER",theme:'winter',song:'s3',appuis:300,
+ {name:'VIEUX-QUÉBEC',sub:"L'HÔTEL DE VILLE, EN PLEIN HIVER",theme:'winter',song:'lt_vieux',appuis:300,
   path:[[-12,180],[90,180],[90,110],[40,110],[40,48],[170,48],[170,150],[262,150],[262,60],[336,60]],
   pads:[[60,150],[120,150],[75,200],[15,80],[65,80],[115,80],[95,26],[145,24],[200,80],[140,120],[200,126],[200,180],[240,110],[290,110],[240,176],[300,32],[236,40]],
   waves:[
@@ -43,7 +43,7 @@ const MAPS=[
    [['railer',2,8],['mixer',6,2.5,2],['bur',6,2,6]],
    [['tram',1,1],['consult',10,.7,6],['worker',16,.5,10],['mixer',4,4,14]]]},
  // ----- quartiers bonus : la revanche du Maire Tramway -----
- {name:'LIMOILOU',sub:"LES RUELLES VERTES ET LES ESCALIERS",theme:'summer',song:'s2',appuis:200,bonus:1,
+ {name:'LIMOILOU',sub:"LES RUELLES VERTES ET LES ESCALIERS",theme:'summer',song:'lt_limo',appuis:200,bonus:1,
   path:[[-12,100],[80,100],[80,40],[200,40],[200,120],[300,120],[300,60],[396,60]],
   alt:[[[-12,100],[80,100],[80,180],[300,180],[300,60],[396,60]]],
   pads:[[50,75],[55,130],[110,70],[145,62],[172,70],[230,90],[140,152],[184,152],[250,150],[330,90],[270,90],[330,150],[110,204],[350,32],[230,204]],
@@ -58,7 +58,7 @@ const MAPS=[
    [['consult',16,.45],['railman',8,1,5]],
    [['bur',6,1.6],['lobby',10,.7,2],['mixer',4,3,8]],
    [['railer',1,1],['lobby',10,.8,4],['worker',14,.5,8]]]},
- {name:'CHARLESBOURG',sub:"LE TRAIT-CARRÉ ET SES BUNGALOWS",theme:'spring',song:'s1',appuis:260,bonus:1,
+ {name:'CHARLESBOURG',sub:"LE TRAIT-CARRÉ ET SES BUNGALOWS",theme:'spring',song:'lt_charl',appuis:260,bonus:1,
   path:[[-12,190],[60,190],[60,120],[160,120],[160,40],[280,40],[280,120],[396,120]],
   alt:[[[-12,190],[60,190],[330,190],[330,120],[396,120]]],
   pads:[[35,160],[90,150],[90,94],[130,150],[130,90],[190,70],[220,68],[250,70],[308,95],[308,160],[240,160],[170,160],[362,150],[362,90],[100,212]],
@@ -74,7 +74,7 @@ const MAPS=[
    [['worker',20,.4],['lobby',10,.7,4],['mixer',3,3,8]],
    [['foreuse',6,2.5],['railman',12,.7,3]],
    [['railer',1,1],['foreuse',4,3,4],['lobby',12,.6,8]]]},
- {name:'LES PONTS',sub:"PONT DE QUÉBEC : LE DERNIER CHANTIER",theme:'river',song:'s3',appuis:340,bonus:1,final:1,bossMul:.75,
+ {name:'LES PONTS',sub:"PONT DE QUÉBEC : LE DERNIER CHANTIER",theme:'river',song:'lt_ponts',appuis:340,bonus:1,final:1,bossMul:.75,
   path:[[-12,195],[50,195],[50,170],[110,170],[110,55],[396,55]],
   alt:[[[-12,195],[50,195],[50,170],[270,170],[270,55],[396,55]]],
   pads:[[80,145],[140,145],[135,30],[140,80],[20,170],[190,145],[240,145],[300,145],[240,80],[300,80],[190,30],[340,30],[190,80],[160,200],[230,200],[360,85]],
