@@ -1,0 +1,7 @@
+<html><body style="background:#5a8a3a;margin:0"><canvas id="c" width="1400" height="900"></canvas><script src="../sprites.js"></script><script>
+// planche de tous les sprites (outil de développement)
+const x=document.getElementById('c').getContext('2d');x.imageSmoothingEnabled=false;let px=6,py=6,rowH=0;const S=2;
+function put(s){if(!s||!s.width)return;if(px+s.width*S>1390){px=6;py+=rowH+6;rowH=0;}x.drawImage(s,px,py,s.width*S,s.height*S);px+=s.width*S+4;rowH=Math.max(rowH,s.height*S);}
+function walk(v){if(!v)return;if(v.width)return put(v);if(Array.isArray(v))return v.forEach(walk);if(typeof v==='object')Object.values(v).forEach(walk);}
+const skip=new Set(["petit","calc","shop","worker","consult","bur","railman","mayor","deneige","banlieue","worker_idle","consult_idle","bur_idle","railman_idle","mayor_idle","deneige_idle","banlieue_idle","mixer","railer","carB","carW","carY"]);for(const k in SPR)if(!skip.has(k))walk(SPR[k]);
+</script></body></html>

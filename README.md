@@ -33,3 +33,10 @@ Ouvriers, consultants (la facture monte tant qu'ils sont là), fonctionnaires (�
 - `audio.js`, `music.js` : moteur sonore repris de True North Dragons
 - PWA : `manifest.webmanifest`
 - Tests : `node tools/bot.js [url]` (le bot joue les 3 quartiers) et `node tools/ui.js [url]` (clics, toucher, clavier). Captures dans `shots/`.
+
+## Graphismes et crédits
+- Sprites dessinés par le code en résolution double (`sprites.js`) : ombrage 4 tons, contour automatique, animations repos/attaque, niveaux visibles (foulard, épinglette, socle, drapeau).
+- Cartes rendues une fois en cache (`maps.js`) : Sainte-Foy en automne, Saint-Roch le soir (lampadaires et fenêtres allumés), Vieux-Québec en hiver (remparts, hôtel de ville, château).
+- Fonds du titre et de la BD (`assets/titlebg.jpg`, `assets/intro1.jpg`) repris de True North Dragons (même auteur).
+- Polices sous licence SIL OFL 1.1 : Pixelify Sans (The Pixelify Sans Project Authors) et Press Start 2P (The Press Start 2P Project Authors), voir `assets/fonts/OFL-*.txt`.
+- `node tools/scenes.js <préfixe>` : captures déterministes (titre, 3 cartes, boss) pour comparer avant/après.

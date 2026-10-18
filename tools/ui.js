@@ -5,7 +5,7 @@ const ok=(c,m)=>{console.log((c?'OK   ':'ÉCHEC ')+m);if(!c)process.exitCode=1;}
 (async()=>{const b=await chromium.launch();const errs=[];
  // --- souris ---
  let p=await b.newPage({viewport:{width:768,height:450}});p.on('pageerror',e=>errs.push(e.message));
- await p.goto(URL);await p.waitForTimeout(600);
+ await p.goto(URL);await p.evaluate(()=>window.__game.fonts);await p.waitForTimeout(600);
  const L=async(x,y)=>{const r=await p.evaluate(()=>{const c=document.getElementById('c').getBoundingClientRect();return[c.left,c.top,c.width/384];});return[r[0]+x*r[2],r[1]+y*r[2]];};
  const click=async(x,y)=>{const[a,c]=await L(x,y);await p.mouse.click(a,c);await p.waitForTimeout(120);};
  const S=n=>p.screenshot({path:'/workspace/la-tribu/shots/'+n+'.png'});
@@ -23,7 +23,7 @@ const ok=(c,m)=>{console.log((c?'OK   ':'ÉCHEC ')+m);if(!c)process.exitCode=1;}
  await p.close();
  // --- tactile (téléphone en paysage) ---
  const ctx=await b.newContext({viewport:{width:844,height:390},hasTouch:true,isMobile:true,deviceScaleFactor:2});p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
- await p.goto(URL);await p.waitForTimeout(600);
+ await p.goto(URL);await p.evaluate(()=>window.__game.fonts);await p.waitForTimeout(600);
  const tap=async(x,y)=>{const[a,c]=await L(x,y);await p.touchscreen.tap(a,c);await p.waitForTimeout(150);};
  await p.evaluate(()=>{__game.startMap(0);});await tap(70,84);o=await p.evaluate(()=>__game.optPos(1));
  await tap(o[1][0],o[1][1]);ok(!(await p.evaluate(()=>__game.G.towers[1])),'toucher 1 fois : sélection seulement (pas d\'achat par erreur)');await S('08-mobile-choix');
