@@ -11,7 +11,7 @@ const ok=(c,m)=>{console.log((c?'OK   ':'ÉCHEC ')+m);if(!c)process.exitCode=1;}
  const S=n=>p.screenshot({path:'/workspace/la-tribu/shots/'+n+'.png'});
  await S('01-titre');await click(192,105);ok(await p.evaluate(()=>__game.state)==='intro','JOUER ouvre la BD d\'intro');
  await S('02-bd-1');await click(150,100);await S('03-bd-2');await click(150,100);ok(await p.evaluate(()=>__game.state)==='maps','la BD mène au choix des quartiers');
- await S('04-quartiers');await click(68,98);ok(await p.evaluate(()=>__game.state)==='play','clic sur Sainte-Foy démarre la partie');
+ await click(306,175);ok(await p.evaluate(()=>__game.diff)===2,'clic : mode Difficile choisi');await S('04-quartiers');await click(230,175);ok(await p.evaluate(()=>__game.diff)===1,'clic : retour au mode Normal');await click(68,98);ok(await p.evaluate(()=>__game.state)==='play','clic sur Sainte-Foy démarre la partie');
  await click(70,38);ok(await p.evaluate(()=>__game.G.sel)===0,'clic sur un emplacement ouvre le menu');await S('05-menu-recrutement');
  let o=await p.evaluate(()=>__game.optPos(0));await click(o[0][0],o[0][1]);ok(await p.evaluate(()=>__game.G.towers[0]&&__game.G.towers[0].type)==='calc','clic : contribuable placé');
  await click(70,38);await p.evaluate(()=>__game.G.appuis=500);await p.waitForTimeout(100);await S('06-menu-amelioration');

@@ -1,5 +1,5 @@
 // Bot Playwright : joue les 3 quartiers en plaçant et améliorant des citoyens, sans tricher sur l'économie.
-// usage : node tools/bot.js [url] [cartes ex. 0,1,2] [essais]
+// usage : node tools/bot.js [url] [cartes ex. 0,1,2] [essais]   (env DIFF=0|1|2 : Facile/Normal/Difficile, défaut 1)
 const {chromium}=require('/workspace/pw/node_modules/playwright');
 const URL=process.argv[2]||'file:///workspace/la-tribu/index.html',MAPS_=(process.argv[3]||'0,1,2').split(',').map(Number),RUNS=+(process.argv[4]||1);
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:768,height:450}});const errs=[];
@@ -7,10 +7,10 @@ p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='erro
 await p.goto(URL);await p.waitForTimeout(800);await p.evaluate(([e,r])=>{window.__EARLY=e;window.__RATIO=r;},[+(process.env.EARLY||0),+(process.env.RATIO||1)]);
 const results=[];
 for(let r=0;r<RUNS;r++)for(const mi of MAPS_){
- await p.evaluate(mi=>{const g=__game;g.startMap(mi);const m=g.MAPS[mi];
+ await p.evaluate(([mi,D])=>{const g=__game;g.startMap(mi,D);const m=g.MAPS[mi];
   // classement des emplacements : combien de tracé est à portée
   const cov=m.pads.map(([x,y],i)=>{let c=0;for(let s=0;s<m.len;s+=4){const q=g.distPath;}return i;});
-  window.__bot={mi,step:0,shots:0,plan:['calc','petit','calc','plow','car','shop','calc','petit','shop','plow','calc','car','shop','petit','calc','shop','plow']};},mi);
+  window.__bot={mi,step:0,shots:0,plan:['calc','petit','calc','plow','car','shop','calc','petit','shop','plow','calc','car','shop','petit','calc','shop','plow']};},[mi,+(process.env.DIFF??1)]);
  // ordre des emplacements selon la couverture du tracé (calculé côté page)
  await p.evaluate(()=>{const g=__game,m=g.G.m;const S=[];for(let s=0;s<m.len;s+=4){const q=g.G&&m.seg&&null;S.push(s);}
   const pos=s=>{for(const sg of m.seg){if(s<=sg.s+sg.l){const t=(s-sg.s)/sg.l;return[sg.a[0]+(sg.b[0]-sg.a[0])*t,sg.a[1]+(sg.b[1]-sg.a[1])*t];}}return m.path[m.path.length-1];};
@@ -37,8 +37,8 @@ for(let r=0;r<RUNS;r++)for(const mi of MAPS_){
    await p.evaluate(()=>__game.render());await p.waitForTimeout(60);await p.screenshot({path:`/workspace/la-tribu/shots/bot-map${mi+1}-${['debut','milieu','boss'][shot]}.png`});shot++;}
  }
  await p.evaluate(()=>__game.render());await p.waitForTimeout(80);
- const res=await p.evaluate(()=>{const g=__game,G=g.G;const tw={};Object.values(G.towers).forEach(t=>{tw[t.type]=(tw[t.type]||0)+1+t.lv*0;});return{state:g.state,map:G.m.name,wave:G.wave+'/'+G.m.waves.length,patience:G.patience,cost:+G.cost.toFixed(2),kills:G.kills,leaks:G.leaks,appuis:Math.round(G.appuis),simMin:+(G.t/60).toFixed(1),towers:tw,leakLog:JSON.stringify(G.leakLog),dmg:Object.fromEntries(Object.entries(G.dmgLog).map(([k,v])=>[k,Math.round(v)])),lv:Object.values(G.towers).map(t=>t.lv+1).join('')};});
- await p.screenshot({path:`/workspace/la-tribu/shots/bot-map${mi+1}-fin-${res.state}.png`});
+ const res=await p.evaluate(()=>{const g=__game,G=g.G;const tw={};Object.values(G.towers).forEach(t=>{tw[t.type]=(tw[t.type]||0)+1+t.lv*0;});return{state:g.state,map:G.m.name,mode:G.D.name,wave:G.wave+'/'+G.m.waves.length,patience:G.patience,cost:+G.cost.toFixed(2),kills:G.kills,leaks:G.leaks,appuis:Math.round(G.appuis),simMin:+(G.t/60).toFixed(1),towers:tw,leakLog:JSON.stringify(G.leakLog),dmg:Object.fromEntries(Object.entries(G.dmgLog).map(([k,v])=>[k,Math.round(v)])),lv:Object.values(G.towers).map(t=>t.lv+1).join('')};});
+ await p.screenshot({path:`/workspace/la-tribu/shots/bot-map${mi+1}-${['facile','normal','difficile'][+(process.env.DIFF??1)]}-fin-${res.state}.png`});
  results.push(res);console.log(JSON.stringify(res));
 }
 console.log('errors',[...new Set(errs)]);await b.close();})();
