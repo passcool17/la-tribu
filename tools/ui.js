@@ -17,6 +17,8 @@ const ok=(c,m)=>{console.log((c?'OK   ':'ÉCHEC ')+m);if(!c)process.exitCode=1;}
  await click(70,38);await p.evaluate(()=>__game.G.appuis=500);await p.waitForTimeout(100);await S('06-menu-amelioration');
  const up=await p.evaluate(()=>{const[x,y]=__game.G.m.pads[0];return[x-15,(y-34<17?y+14:y-34)+8];});await click(up[0],up[1]);ok(await p.evaluate(()=>__game.G.towers[0].lv)===1,'clic : amélioration niveau 2');
  await click(300,120);await click(W=384-51,216-10);ok(await p.evaluate(()=>__game.G.wave)===1,'bouton ▶ lance la vague 1');
+ await click(20,205);ok(await p.evaluate(()=>__game.G.stormT>0),'clic : pouvoir Grosse tempête');
+ await p.keyboard.press('KeyE');ok(await p.evaluate(()=>__game.G.refT>0),'clavier : pouvoir Référendum (E)');
  // clavier : → emplacement suivant, 2 = pétitionnaire
  await p.keyboard.press('ArrowRight');await p.keyboard.press('ArrowRight');await p.keyboard.press('Digit2');ok(await p.evaluate(()=>__game.G.towers[1]&&__game.G.towers[1].type)==='petit','clavier : pétitionnaire placée');
  await p.keyboard.press('KeyP');await p.waitForTimeout(150);await S('07-pause');await p.keyboard.press('KeyP');ok(await p.evaluate(()=>__game.state)==='play','pause / reprise au clavier');
@@ -28,5 +30,6 @@ const ok=(c,m)=>{console.log((c?'OK   ':'ÉCHEC ')+m);if(!c)process.exitCode=1;}
  await p.evaluate(()=>{__game.startMap(0);});await tap(70,84);o=await p.evaluate(()=>__game.optPos(1));
  await tap(o[1][0],o[1][1]);ok(!(await p.evaluate(()=>__game.G.towers[1])),'toucher 1 fois : sélection seulement (pas d\'achat par erreur)');await S('08-mobile-choix');
  await tap(o[1][0],o[1][1]);ok(await p.evaluate(()=>__game.G.towers[1]&&__game.G.towers[1].type)==='petit','2e toucher : pétitionnaire placée');
+ await p.evaluate(()=>{__game.G.sel=-1;__game.G.opt=-1;__game.nextWave();});await tap(88,205);ok(await p.evaluate(()=>__game.G.aim)===2,'toucher : nid-de-poule en mode visée');await tap(230,112);ok(await p.evaluate(()=>__game.G.holes.length)===1,'toucher la rue : nid-de-poule creusé');
  await p.evaluate(()=>{__game.G.appuis=999;__game.nextWave();__game.sim(60*12);});await p.waitForTimeout(200);await S('09-mobile-jeu');
  await ctx.close();console.log('erreurs JS',errs);if(errs.length)process.exitCode=1;await b.close();})();

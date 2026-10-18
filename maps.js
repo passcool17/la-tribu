@@ -3,7 +3,8 @@
 const MAPS=[
  {name:'SAINTE-FOY',sub:"LE CHEMIN DES BANLIEUSARDS",theme:'autumn',song:'s1',appuis:140,
   path:[[-12,60],[110,60],[110,150],[230,150],[230,70],[320,70],[320,175],[396,175]],
-  pads:[[70,38],[70,84],[130,40],[135,110],[86,128],[170,126],[170,174],[205,104],[255,104],[255,46],[292,98],[345,140],[292,150],[350,196],[200,172]],
+  alt:[[[-12,60],[110,60],[110,150],[110,198],[340,198],[340,175],[396,175]]],// embranchement : la rue du bas, plus courte
+  pads:[[70,38],[70,84],[130,40],[135,110],[86,128],[170,126],[170,174],[205,104],[255,104],[255,46],[292,98],[345,140],[292,150],[372,200],[200,172],[250,178]],
   waves:[
    [['worker',6,1.6]],
    [['worker',8,1.2]],
@@ -43,9 +44,12 @@ const MAPS=[
    [['tram',1,1],['consult',10,.7,6],['worker',16,.5,10],['mixer',4,4,14]]]}];
 
 // ---------- géométrie du tracé ----------
-function prepPath(m){const P=m.path,seg=[];let L=0;for(let i=0;i<P.length-1;i++){const[a,b]=[P[i],P[i+1]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);seg.push({a,b,l,s:L});L+=l;}m.seg=seg;m.len=L;}
+function prep1(m){const P=m.path,seg=[];let L=0;for(let i=0;i<P.length-1;i++){const[a,b]=[P[i],P[i+1]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);seg.push({a,b,l,s:L});L+=l;}m.seg=seg;m.len=L;}
+// tracés multiples : la carte elle-même = tracé 0, m.alt = embranchements (tracés complets du départ à l'arrivée)
+function prepPath(m){prep1(m);m.routes=[m].concat((m.alt||[]).map(p=>{const r={path:p};prep1(r);return r;}));}
 function posAt(m,s){s=Math.max(0,Math.min(m.len,s));for(const g of m.seg){if(s<=g.s+g.l){const t=(s-g.s)/g.l;return{x:g.a[0]+(g.b[0]-g.a[0])*t,y:g.a[1]+(g.b[1]-g.a[1])*t,dx:(g.b[0]-g.a[0])/g.l,dy:(g.b[1]-g.a[1])/g.l};}}const g=m.seg[m.seg.length-1];return{x:g.b[0],y:g.b[1],dx:1,dy:0};}
 function distPath(m,x,y){let best=1e9,bs=0;for(const g of m.seg){const vx=g.b[0]-g.a[0],vy=g.b[1]-g.a[1];let t=((x-g.a[0])*vx+(y-g.a[1])*vy)/(g.l*g.l);t=Math.max(0,Math.min(1,t));const d=Math.hypot(g.a[0]+vx*t-x,g.a[1]+vy*t-y);if(d<best){best=d;bs=g.s+t*g.l;}}return{d:best,s:bs};}
+function distAll(m,x,y){let b=null;m.routes.forEach((r,ri)=>{const q=distPath(r,x,y);if(!b||q.d<b.d)b={d:q.d,s:q.s,ri};});return b;}
 MAPS.forEach(prepPath);
 
 // ---------- rendu des cartes (une fois par carte, en 768 x 432 = 2x la résolution logique) ----------
@@ -67,29 +71,31 @@ function renderMap(m){const c=mkCan(768,432),x=c.getContext('2d'),T=THEMES[m.the
  // détails du sol
  if(m.theme==='autumn'){for(let k=0;k<500;k++){const a=R()*384,b=16+R()*200;x.fillStyle=['#e0701a','#c8281e','#f0a020','#5a9a3a','#ffffff'][(R()*5)|0];x.fillRect(a,b,R()<.5?1:1.5,.5+R()*.5);}}
  if(m.theme==='winter'){for(let k=0;k<160;k++){const a=R()*384,b=16+R()*200;x.fillStyle='rgba(150,175,215,.35)';x.beginPath();x.ellipse(a,b,4+R()*8,1.5+R()*2,0,0,7);x.fill();}}
- const stroke=(w,col,dash,cap='round')=>{x.strokeStyle=col;x.lineWidth=w;x.lineJoin='round';x.lineCap=cap;x.setLineDash(dash||[]);x.beginPath();m.path.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.stroke();x.setLineDash([]);};
+ const stroke=(w,col,dash,cap='round')=>{x.strokeStyle=col;x.lineWidth=w;x.lineJoin='round';x.lineCap=cap;x.setLineDash(dash||[]);x.beginPath();for(const r of m.routes)r.path.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.stroke();x.setLineDash([]);};
  // 2) la rue
  x.save();x.translate(1.5,2);stroke(m.theme==='city'?32:24,'rgba(0,0,0,.28)');x.restore();
- if(T.walk){stroke(32,T.walk);x.save();x.strokeStyle='rgba(0,0,0,.18)';x.lineWidth=32;x.setLineDash([.5,5.5]);x.beginPath();m.path.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.stroke();x.restore();}
+ if(T.walk){stroke(32,T.walk);x.save();x.strokeStyle='rgba(0,0,0,.18)';x.lineWidth=32;x.setLineDash([.5,5.5]);x.beginPath();for(const r of m.routes)r.path.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.stroke();x.restore();}
  stroke(23,shade(T.curb,.7));stroke(22,T.curb);stroke(18.5,shade(T.road,.75));stroke(18,T.road);
+ m.routes.forEach((r,ri)=>{
  if(m.theme==='winter'){// pavés enneigés + traces de pneus
-  for(let s=0;s<m.len;s+=1.6){const q=posAt(m,s);for(let k=-7;k<=7;k+=1.6){if(R()<.55){x.fillStyle=R()<.5?'#7a6a58':'#a49480';x.fillRect(q.x-q.dy*k-.6,q.y+q.dx*k-.4,1.3,.9);}}}
-  x.save();x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=2.2;for(const k of[-4.5,4.5]){x.beginPath();for(let s=0;s<=m.len;s+=3){const q=posAt(m,s);const a=q.x-q.dy*k,b=q.y+q.dx*k;s?x.lineTo(a,b):x.moveTo(a,b);}x.stroke();}x.restore();
+  for(let s=0;s<r.len;s+=1.6){const q=posAt(r,s);for(let k=-7;k<=7;k+=1.6){if(R()<.55){x.fillStyle=R()<.5?'#7a6a58':'#a49480';x.fillRect(q.x-q.dy*k-.6,q.y+q.dx*k-.4,1.3,.9);}}}
+  x.save();x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=2.2;for(const k of[-4.5,4.5]){x.beginPath();for(let s=0;s<=r.len;s+=3){const q=posAt(r,s);const a=q.x-q.dy*k,b=q.y+q.dx*k;s?x.lineTo(a,b):x.moveTo(a,b);}x.stroke();}x.restore();
   // bancs de neige ombrés
-  for(let s=0;s<m.len;s+=2.2){const q=posAt(m,s);for(const k of[-11.5,11.5]){const a=q.x-q.dy*k,b=q.y+q.dx*k;if(distPath(m,a,b).d<10.5)continue;x.fillStyle='rgba(120,150,200,.45)';x.beginPath();x.ellipse(a+.6,b+1,2.6,1.8,0,0,7);x.fill();x.fillStyle=R()<.5?'#ffffff':'#eef4fb';x.beginPath();x.ellipse(a,b,2.4,1.7,0,0,7);x.fill();}}}
+  for(let s=0;s<r.len;s+=2.2){const q=posAt(r,s);for(const k of[-11.5,11.5]){const a=q.x-q.dy*k,b=q.y+q.dx*k;if(distAll(m,a,b).d<10.5)continue;x.fillStyle='rgba(120,150,200,.45)';x.beginPath();x.ellipse(a+.6,b+1,2.6,1.8,0,0,7);x.fill();x.fillStyle=R()<.5?'#ffffff':'#eef4fb';x.beginPath();x.ellipse(a,b,2.4,1.7,0,0,7);x.fill();}}}
  else{stroke(.6,'rgba(255,255,255,.55)',[]);x.save();x.lineWidth=.8;stroke(.8,T.line,[5,4],'butt');x.restore();
   // bordures blanches de voie
-  for(const k of[-7.5,7.5]){x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=.5;x.beginPath();for(let s=0;s<=m.len;s+=2){const q=posAt(m,s),a=q.x-q.dy*k,b=q.y+q.dx*k;s?x.lineTo(a,b):x.moveTo(a,b);}x.stroke();}
+  for(const k of[-7.5,7.5]){x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=.5;x.beginPath();for(let s=0;s<=r.len;s+=2){const q=posAt(r,s),a=q.x-q.dy*k,b=q.y+q.dx*k;if(m.routes.some(o=>o!==r&&distPath(o,a,b).d<8.5&&distPath(o,q.x,q.y).d>1)){x.stroke();x.beginPath();continue;}s?x.lineTo(a,b):x.moveTo(a,b);}x.stroke();}
   // passages piétons, plaques d'égout, fissures
-  for(const f of[.18,.55,.82]){const q=posAt(m,m.len*f);x.save();x.translate(q.x,q.y);x.rotate(Math.atan2(q.dy,q.dx));x.fillStyle='rgba(245,245,245,.85)';for(let k=-7;k<=6;k+=2.6)x.fillRect(-3,k,6,1.4);x.restore();}
-  for(let k=0;k<6;k++){const q=posAt(m,m.len*(.08+k*.16)),o=(R()-.5)*8;x.fillStyle='#34363c';x.beginPath();x.arc(q.x-q.dy*o,q.y+q.dx*o,2,0,7);x.fill();x.strokeStyle='#6a6c74';x.lineWidth=.4;x.stroke();}
-  x.strokeStyle='rgba(20,20,26,.5)';x.lineWidth=.4;for(let k=0;k<14;k++){const q=posAt(m,R()*m.len),o=(R()-.5)*12;let a=q.x-q.dy*o,b=q.y+q.dx*o;x.beginPath();x.moveTo(a,b);for(let t=0;t<4;t++){a+=(R()-.5)*4;b+=(R()-.5)*4;x.lineTo(a,b);}x.stroke();}}
+  for(const f of[.18,.55,.82]){const q=posAt(r,r.len*f);x.save();x.translate(q.x,q.y);x.rotate(Math.atan2(q.dy,q.dx));x.fillStyle='rgba(245,245,245,.85)';for(let k=-7;k<=6;k+=2.6)x.fillRect(-3,k,6,1.4);x.restore();}
+  for(let k=0;k<6;k++){const q=posAt(r,r.len*(.08+k*.16)),o=(R()-.5)*8;x.fillStyle='#34363c';x.beginPath();x.arc(q.x-q.dy*o,q.y+q.dx*o,2,0,7);x.fill();x.strokeStyle='#6a6c74';x.lineWidth=.4;x.stroke();}
+  x.strokeStyle='rgba(20,20,26,.5)';x.lineWidth=.4;for(let k=0;k<14;k++){const q=posAt(r,R()*r.len),o=(R()-.5)*12;let a=q.x-q.dy*o,b=q.y+q.dx*o;x.beginPath();x.moveTo(a,b);for(let t=0;t<4;t++){a+=(R()-.5)*4;b+=(R()-.5)*4;x.lineTo(a,b);}x.stroke();}}
+ });
  // grain sur tout
  x.restore();{const g=x.getImageData(0,0,768,432),a=g.data;for(let k=0;k<a.length;k+=4){const n=(R()-.5)*9;a[k]+=n;a[k+1]+=n;a[k+2]+=n;}x.putImageData(g,0,0);}
  x.save();x.scale(2,2);
  // 3) décor : on évite la rue, les emplacements et la bande du haut
  const big=m.theme==='winter'?[[350,64,34,34],[345,165,36,36]]:[];
- const free=(cx,cy,r)=>distPath(m,cx,cy).d>r+13&&m.pads.every(([a,b])=>Math.hypot(a-cx,b-cy)>r+13)&&cy>14&&!(m.theme==='winter'&&Math.abs(cx-215)<r+12)&&big.every(([a,b,w,h])=>Math.abs(cx-a)>w+r||Math.abs(cy-b)>h+r);
+ const free=(cx,cy,r)=>distAll(m,cx,cy).d>r+13&&m.pads.every(([a,b])=>Math.hypot(a-cx,b-cy)>r+13)&&cy>14&&!(m.theme==='winter'&&Math.abs(cx-215)<r+12)&&big.every(([a,b,w,h])=>Math.abs(cx-a)>w+r||Math.abs(cy-b)>h+r);
  const placed=[],ok=(cx,cy,r)=>free(cx,cy,r)&&placed.every(([a,b,rr])=>Math.hypot(a-cx,b-cy)>r+rr);
  const items=[],add=(k,cx,cy,r,v)=>{placed.push([cx,cy,r]);items.push({k,x:cx,y:cy,v:v??R()});};
  const tries=(n,r,k,max)=>{let c=0;for(let t=0;t<n&&c<max;t++){const cx=R()*384,cy=18+R()*198;if(ok(cx,cy,r)){add(k,cx,cy,r);c++;}}};
