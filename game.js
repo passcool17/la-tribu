@@ -214,7 +214,17 @@ function text(s,x,y,col='#fff',size=7,align='left',sh='#1a1020',font=FNT){s=Stri
  x=Math.round(x*RS)/RS;y=Math.round(y*RS)/RS;let o=sh,lw=Math.min(2.2,1.1+px*.07);if(o===null){o=isDarkCol(col)?null:'#120a18';lw*=.72;}
  if(o){X.lineJoin='round';X.miterLimit=2;X.strokeStyle=o;X.fillStyle=o;X.lineWidth=lw;X.strokeText(s,x+.35,y+.8);X.fillText(s,x+.35,y+.8);X.strokeText(s,x,y);}
  X.fillStyle=col;X.fillText(s,x,y);}
-function title(s,x,y,col,size=8,align='center'){text(s,x,y,col,size-1,align,'#1a1020',FNT_T);}
+// Press Start 2P dessine les capitales accentuées comme des minuscules (É → é) : on écrit la lettre de base
+// et on dessine l'accent nous-mêmes sur la grille 8x8 de la police (aigu, grave, circonflexe, tréma, cédille).
+const ACC={'\u0301':[[3,-3,2,1],[2,-2,2,1]],'\u0300':[[2,-3,2,1],[3,-2,2,1]],'\u0302':[[2,-3,3,1],[1,-2,1,1],[5,-2,1,1]],'\u0308':[[1,-2,2,1],[4,-2,2,1]],'\u0327':[[3,7,2,1],[1,8,3,1]]};
+function capsText(s,x,y,col,size,align,sh){const chars=[...s].map(c=>{const d=c.normalize('NFD');return /[A-Z]/.test(d[0])&&d.length>1?{b:d[0],m:[...d.slice(1)]}:{b:c,m:[]};});
+ const base=chars.map(c=>c.b).join('');text(base,x,y,col,size,align,sh,FNT_T);
+ const px=setFont(size,FNT_T),u=px/8,cw=X.measureText('E').width,tot=X.measureText(base).width;let x0=align==='center'?x-tot/2:align==='right'?x-tot:x;
+ X.textBaseline='top';const top=Math.round(y*RS)/RS-X.measureText('E').actualBoundingBoxAscent;
+ chars.forEach((c,i)=>{for(const m of c.m){const R=ACC[m];if(!R)continue;const cx=x0+i*cw;
+  if(sh){X.fillStyle=sh;for(const[a,b,w,h]of R)X.fillRect(cx+a*u-u*.6,top+b*u-u*.6,w*u+u*1.2,h*u+u*1.2);for(const[a,b,w,h]of R)X.fillRect(cx+a*u+.35,top+b*u+.8,w*u,h*u);}
+  X.fillStyle=col;for(const[a,b,w,h]of R)X.fillRect(cx+a*u,top+b*u,w*u,h*u);}});}
+function title(s,x,y,col,size=8,align='center'){if(/[À-ÖØ-Þ]/.test(s))return capsText(s,x,y,col,size-1,align,'#1a1020');text(s,x,y,col,size-1,align,'#1a1020',FNT_T);}
 function wrapText(s,x,y,maxW,col,size,lh,sh='#1a1020'){const words=s.split(' ');let line='',yy=y;for(const w of words){const t=line?line+' '+w:w;if(tw_(t,size)>maxW&&line){text(line,x,yy,col,size,'left',sh);line=w;yy+=lh;}else line=t;}if(line)text(line,x,yy,col,size,'left',sh);return yy+lh;}
 // texte qui rétrécit (jamais sous la taille minimale) pour tenir dans une largeur
 function fitText(s,x,y,maxW,col,size,align='left',sh){let z=size;while(z>TMIN&&tw_(s,z)>maxW)z-=.5;text(s,x,y,col,z,align,sh);}
