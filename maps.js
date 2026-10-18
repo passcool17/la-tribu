@@ -41,7 +41,59 @@ const MAPS=[
    [['mixer',8,2],['bur',6,2,5]],
    [['consult',24,.35],['worker',16,.4,4]],
    [['railer',2,8],['mixer',6,2.5,2],['bur',6,2,6]],
-   [['tram',1,1],['consult',10,.7,6],['worker',16,.5,10],['mixer',4,4,14]]]}];
+   [['tram',1,1],['consult',10,.7,6],['worker',16,.5,10],['mixer',4,4,14]]]},
+ // ----- quartiers bonus : la revanche du Maire Tramway -----
+ {name:'LIMOILOU',sub:"LES RUELLES VERTES ET LES ESCALIERS",theme:'summer',song:'s2',appuis:200,bonus:1,
+  path:[[-12,100],[80,100],[80,40],[200,40],[200,120],[300,120],[300,60],[396,60]],
+  alt:[[[-12,100],[80,100],[80,180],[300,180],[300,60],[396,60]]],
+  pads:[[50,75],[55,130],[110,70],[145,62],[172,70],[230,90],[140,152],[184,152],[250,150],[330,90],[270,90],[330,150],[110,204],[350,32],[230,204]],
+  waves:[
+   [['worker',10,1]],
+   [['lobby',4,1.5],['worker',10,.8,2]],
+   [['consult',10,.7],['bur',3,2.5,4]],
+   [['mixer',3,4],['lobby',6,1,2]],
+   [['railman',10,.9],['lobby',4,1.2,5]],
+   [['worker',16,.5],['bur',4,2,3]],
+   [['mixer',5,2.6],['lobby',8,.8,3]],
+   [['consult',16,.45],['railman',8,1,5]],
+   [['bur',6,1.6],['lobby',10,.7,2],['mixer',4,3,8]],
+   [['railer',1,1],['lobby',10,.8,4],['worker',14,.5,8]]]},
+ {name:'CHARLESBOURG',sub:"LE TRAIT-CARRÉ ET SES BUNGALOWS",theme:'spring',song:'s1',appuis:260,bonus:1,
+  path:[[-12,190],[60,190],[60,120],[160,120],[160,40],[280,40],[280,120],[396,120]],
+  alt:[[[-12,190],[60,190],[330,190],[330,120],[396,120]]],
+  pads:[[35,160],[90,150],[90,94],[130,150],[130,90],[190,70],[220,68],[250,70],[308,95],[308,160],[240,160],[170,160],[362,150],[362,90],[100,212]],
+  big:[[36,62,22,30]],
+  waves:[
+   [['worker',12,.9]],
+   [['consult',10,.7],['lobby',4,1.4,3]],
+   [['foreuse',2,5],['worker',10,.8,2]],
+   [['bur',4,2.2],['railman',10,.8,3]],
+   [['foreuse',3,4],['lobby',8,.9,3]],
+   [['mixer',4,3],['consult',12,.5,4]],
+   [['foreuse',4,3],['bur',5,1.8,4]],
+   [['worker',20,.4],['lobby',10,.7,4],['mixer',3,3,8]],
+   [['foreuse',6,2.5],['railman',12,.7,3]],
+   [['railer',1,1],['foreuse',4,3,4],['lobby',12,.6,8]]]},
+ {name:'LES PONTS',sub:"PONT DE QUÉBEC : LE DERNIER CHANTIER",theme:'river',song:'s3',appuis:340,bonus:1,final:1,bossMul:.75,
+  path:[[-12,195],[50,195],[50,170],[110,170],[110,55],[396,55]],
+  alt:[[[-12,195],[50,195],[50,170],[270,170],[270,55],[396,55]]],
+  pads:[[80,145],[140,145],[135,30],[140,80],[20,170],[190,145],[240,145],[300,145],[240,80],[300,80],[190,30],[340,30],[190,80],[160,200],[230,200],[360,85]],
+  bridges:[{x:110,kind:'truss'},{x:270,kind:'susp'}],
+  waves:[
+   [['worker',14,.8]],
+   [['lobby',6,1],['consult',10,.6,3]],
+   [['mixer',4,3],['railman',10,.8,2]],
+   [['foreuse',3,4],['bur',4,2,3]],
+   [['worker',24,.35],['lobby',8,.8,4]],
+   [['railer',1,1],['consult',14,.5,3]],
+   [['foreuse',5,3],['mixer',4,3,4]],
+   [['bur',8,1.5],['lobby',12,.6,3]],
+   [['mixer',8,2],['railman',12,.7,4]],
+   [['foreuse',6,2.5],['consult',16,.4,3],['lobby',10,.6,8]],
+   [['railer',1,1],['mixer',6,2.5,3],['bur',6,1.6,6]],
+   [['tram',1,1],['lobby',8,.9,4],['worker',16,.6,12]]]}];
+// la rivière (carte des ponts) : centre ondulé, demi-largeur 21
+const riverY=x=>113+6*Math.sin(x/40);const inRiver=(x,y,pad=0)=>Math.abs(y-riverY(x))<21+pad;
 
 // ---------- géométrie du tracé ----------
 function prep1(m){const P=m.path,seg=[];let L=0;for(let i=0;i<P.length-1;i++){const[a,b]=[P[i],P[i+1]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);seg.push({a,b,l,s:L});L+=l;}m.seg=seg;m.len=L;}
@@ -57,7 +109,10 @@ function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>17;s^=s<<5
 const THEMES={
  autumn:{g:[[86,150,64],[96,162,70],[76,136,58]],road:'#565962',curb:'#b4b4bc',line:'#f0dc78'},
  city:{g:[[122,106,96],[132,116,104],[112,98,88]],road:'#45474f',curb:'#a09888',walk:'#b8a890',line:'#f0d070'},
- winter:{g:[[236,242,250],[246,250,255],[222,232,244]],road:'#8c7c6a',curb:'#dce6f2',line:null}};
+ winter:{g:[[236,242,250],[246,250,255],[222,232,244]],road:'#8c7c6a',curb:'#dce6f2',line:null},
+ summer:{g:[[74,146,58],[84,158,64],[66,130,52]],road:'#55585f',curb:'#b8b4ac',walk:'#bdb4a6',line:'#f0dc78'},
+ spring:{g:[[110,176,82],[120,188,90],[100,162,74]],road:'#5a5d66',curb:'#c0c0c8',line:'#f0dc78'},
+ river:{g:[[92,152,68],[102,164,76],[84,140,62]],road:'#5a5c64',curb:'#b8bcc4',line:'#f0dc78'}};
 const MAPGLOW=[];// halos des lampadaires (dessinés en mode « lumière »)
 function renderMap(m){const c=mkCan(768,432),x=c.getContext('2d'),T=THEMES[m.theme],R=rng(m.name.length*7919+13);
  // 1) sol texturé (ImageData : rapide)
@@ -65,7 +120,10 @@ function renderMap(m){const c=mkCan(768,432),x=c.getContext('2d'),T=THEMES[m.the
  for(let j=0;j<432;j++)for(let i=0;i<768;i++){const k=(j*768+i)*4;let col=T.g[0],n=(R()-.5)*14;
   if(m.theme==='autumn'){const band=((i+j)>>5)%2;col=band?T.g[1]:T.g[0];if(R()<.04)col=T.g[2];}
   else if(m.theme==='city'){const row=j>>3,bx=(i+(row%2)*8)>>4,edge=(j%8===0)||((i+(row%2)*8)%16===0);const v=((bx*7+row*13)%5)/5;col=edge?[84,72,66]:[T.g[0][0]+v*18,T.g[0][1]+v*16,T.g[0][2]+v*14];n*=.6;}
-  else{col=T.g[R()<.5?0:1];n*=.5;if(R()<.002){col=[255,255,255];n=0;}}
+  else if(m.theme==='winter'){col=T.g[R()<.5?0:1];n*=.5;if(R()<.002){col=[255,255,255];n=0;}}
+  else{const band=((i-j*.5)>>5)%2;col=band?T.g[1]:T.g[0];if(R()<.03)col=T.g[2];
+   if(m.theme==='spring'&&R()<.004){col=R()<.5?[255,255,255]:[255,226,90];n=0;}
+   if(m.theme==='river'){const dy=Math.abs(j/2-riverY(i/2));if(dy<21){const w=Math.sin(i*.09+j*.5)+Math.sin(i*.031-j*.21);col=dy>17?[70,120,170]:w>1.2?[150,200,235]:[54+dy*1.5,104+dy,160+dy*.8];n*=.4;}else if(dy<24.5){col=[214,196,150];n*=.6;}}}
   d[k]=col[0]+n;d[k+1]=col[1]+n;d[k+2]=col[2]+n;d[k+3]=255;}
  x.putImageData(im,0,0);x.save();x.scale(2,2);
  // détails du sol
@@ -90,18 +148,22 @@ function renderMap(m){const c=mkCan(768,432),x=c.getContext('2d'),T=THEMES[m.the
   for(let k=0;k<6;k++){const q=posAt(r,r.len*(.08+k*.16)),o=(R()-.5)*8;x.fillStyle='#34363c';x.beginPath();x.arc(q.x-q.dy*o,q.y+q.dx*o,2,0,7);x.fill();x.strokeStyle='#6a6c74';x.lineWidth=.4;x.stroke();}
   x.strokeStyle='rgba(20,20,26,.5)';x.lineWidth=.4;for(let k=0;k<14;k++){const q=posAt(r,R()*r.len),o=(R()-.5)*12;let a=q.x-q.dy*o,b=q.y+q.dx*o;x.beginPath();x.moveTo(a,b);for(let t=0;t<4;t++){a+=(R()-.5)*4;b+=(R()-.5)*4;x.lineTo(a,b);}x.stroke();}}
  });
+ if(m.bridges)for(const b of m.bridges)drawBridge(x,b);
  // grain sur tout
  x.restore();{const g=x.getImageData(0,0,768,432),a=g.data;for(let k=0;k<a.length;k+=4){const n=(R()-.5)*9;a[k]+=n;a[k+1]+=n;a[k+2]+=n;}x.putImageData(g,0,0);}
  x.save();x.scale(2,2);
  // 3) décor : on évite la rue, les emplacements et la bande du haut
- const big=m.theme==='winter'?[[350,64,34,34],[345,165,36,36]]:[];
- const free=(cx,cy,r)=>distAll(m,cx,cy).d>r+13&&m.pads.every(([a,b])=>Math.hypot(a-cx,b-cy)>r+13)&&cy>14&&!(m.theme==='winter'&&Math.abs(cx-215)<r+12)&&big.every(([a,b,w,h])=>Math.abs(cx-a)>w+r||Math.abs(cy-b)>h+r);
+ const big=m.theme==='winter'?[[350,64,34,34],[345,165,36,36]]:(m.big||[]);
+ const free=(cx,cy,r)=>distAll(m,cx,cy).d>r+13&&m.pads.every(([a,b])=>Math.hypot(a-cx,b-cy)>r+13)&&cy>14&&!(m.theme==='winter'&&Math.abs(cx-215)<r+12)&&big.every(([a,b,w,h])=>Math.abs(cx-a)>w+r||Math.abs(cy-b)>h+r)&&!(m.theme==='river'&&inRiver(cx,cy,r+5));
  const placed=[],ok=(cx,cy,r)=>free(cx,cy,r)&&placed.every(([a,b,rr])=>Math.hypot(a-cx,b-cy)>r+rr);
  const items=[],add=(k,cx,cy,r,v)=>{placed.push([cx,cy,r]);items.push({k,x:cx,y:cy,v:v??R()});};
  const tries=(n,r,k,max)=>{let c=0;for(let t=0;t<n&&c<max;t++){const cx=R()*384,cy=18+R()*198;if(ok(cx,cy,r)){add(k,cx,cy,r);c++;}}};
  if(m.theme==='autumn'){tries(500,15,'house',6);tries(300,6,'leafpile',8);tries(1200,6,'tree',60);tries(400,4,'bush',20);}
  if(m.theme==='city'){tries(600,16,'bldg',22);tries(300,4,'lamp',16);tries(200,5,'bench',6);tries(200,3,'hydrant',6);tries(400,6,'ctree',14);}
  if(m.theme==='winter'){items.push({k:'wall'},{k:'hall',y:60},{k:'chateau',y:190});tries(500,14,'stone',6);tries(200,6,'snowman',3);tries(1200,6,'pine',60);}
+ if(m.theme==='summer'){tries(600,18,'triplex',9);tries(300,5,'flowers',8);tries(200,5,'bench',4);tries(1200,6,'gtree',45);tries(400,4,'bush',18);}
+ if(m.theme==='spring'){items.push({k:'church',x:36,y:62});tries(500,15,'house',8);tries(300,10,'pool',4);tries(300,5,'flowers',10);tries(1200,6,'btree',45);tries(400,4,'bush',16);}
+ if(m.theme==='river'){tries(400,15,'house',5);tries(1200,6,'gtree',55);tries(400,4,'bush',16);for(const bx of [30,190,345]){items.push({k:'boat',x:bx,y:riverY(bx)+(bx%2?-6:6),v:R()});}}
  items.sort((a,b)=>(a.y||0)-(b.y||0));
  MAPGLOW[MAPS.indexOf(m)]=[];
  for(const it of items)drawDecor(x,m,it,R);
@@ -117,6 +179,13 @@ function drawDecor(x,m,it,R){const{k}=it,X=it.x,Y=it.y,v=it.v;
  if(k==='tree'){const set=SPR.maple[(v*4)|0];if(v>.85){sh(x,X+2,Y+1,6,2.5);put(x,SPR.pine,X,Y+2);return;}sh(x,X+3,Y+1,8,3);put(x,set[(v*10|0)%2],X,Y+2);return;}
  if(k==='pine'){sh(x,X+3,Y+1,6,2.5,.2);put(x,SPR.pineSnow,X,Y+2);return;}
  if(k==='ctree'){x.fillStyle='#5a4a3a';x.fillRect(X-5,Y-1,10,4);x.fillStyle='#3a2a1a';x.fillRect(X-4,Y,8,2);sh(x,X+3,Y+1,7,3);put(x,SPR.maple[3][(v*10|0)%2],X,Y+2);return;}
+ if(k==='gtree'){if(v>.72){sh(x,X+2,Y+1,6,2.5);put(x,SPR.pine,X,Y+2);return;}sh(x,X+3,Y+1,8,3);put(x,SPR.maple[3][(v*10|0)%2],X,Y+2);return;}
+ if(k==='btree'){sh(x,X+3,Y+1,8,3);put(x,v>.55?SPR.blossom[(v*10|0)%2]:SPR.maple[3][(v*10|0)%2],X,Y+2);return;}
+ if(k==='triplex'){sh(x,X+4,Y+17,18,4,.3);put(x,SPR.triplex[(v*4)|0],X,Y+18);return;}
+ if(k==='flowers'){put(x,SPR.flowers[(v*2)|0],X,Y+3);return;}
+ if(k==='pool'){sh(x,X+2,Y+7,10,3,.2);put(x,SPR.pool,X,Y+6);return;}
+ if(k==='church'){sh(x,X+4,Y+28,26,5,.3);put(x,SPR.church,X,Y+28);return;}
+ if(k==='boat'){x.fillStyle='rgba(255,255,255,.5)';x.fillRect(X-12,Y+1,6,.6);x.fillRect(X-16,Y+2,5,.6);put(x,SPR.boat,X,Y+3);return;}
  if(k==='bush'){sh(x,X+2,Y+1,5,2);put(x,SPR.bush[(v*2)|0],X,Y+2);return;}
  if(k==='leafpile'){put(x,SPR.leafPile,X,Y+3);return;}
  if(k==='lamp'){sh(x,X+3,Y+1,3,1.2);put(x,SPR.lamp,X,Y+2);MAPGLOW[MAPS.indexOf(m)].push([X,Y-13]);return;}
@@ -166,3 +235,20 @@ function drawDecor(x,m,it,R){const{k}=it,X=it.x,Y=it.y,v=it.v;
   roof(X0+36,Y0+30,26,34);roof(X0+12,Y0+34,16,22);roof(X0+60,Y0+34,16,22);roof(X0+24,Y0+30,10,16);roof(X0+48,Y0+30,10,16);
   x.fillStyle='#8a5a42';x.fillRect(X0+31,Y0+10,10,22);x.fillStyle='#ffd870';x.fillRect(X0+34,Y0+16,4,5);roof(X0+36,Y0+11,13,18);
   MAPGLOW[MAPS.indexOf(m)].push([X0+36,Y0+52,1]);return;}}
+
+// ponts de la carte des ponts : poutres d'acier, piliers et ombre sur l'eau (b.x = axe du tablier vertical)
+function drawBridge(x,b){const X0=b.x,y1=riverY(X0)-25,y2=riverY(X0)+25;
+ x.fillStyle='rgba(10,20,40,.35)';x.fillRect(X0-12,y1,26,y2-y1+4);
+ for(const py of [y1+12,y2-12]){x.fillStyle='#5a5650';x.fillRect(X0-15,py-3,30,7);x.fillStyle='#8a847a';x.fillRect(X0-15,py-3,30,2);}
+ x.fillStyle='#4a4c54';x.fillRect(X0-9,y1,18,y2-y1);x.fillStyle='#55575f';x.fillRect(X0-8,y1,16,y2-y1);x.fillStyle='rgba(240,220,120,.8)';for(let y=y1;y<y2;y+=9)x.fillRect(X0-.4,y,.8,5);
+ const steel=b.kind==='truss'?'#6a7a8a':'#8a8e98',dark=b.kind==='truss'?'#3a4654':'#4a4e58';
+ for(const sx of [X0-13,X0+10]){x.fillStyle=dark;x.fillRect(sx-.5,y1-1,4,y2-y1+2);x.fillStyle=steel;x.fillRect(sx,y1,3,y2-y1);
+  if(b.kind==='truss'){x.strokeStyle=dark;x.lineWidth=.6;x.beginPath();for(let y=y1;y<y2;y+=6){x.moveTo(sx,y);x.lineTo(sx+3,y+6);x.moveTo(sx+3,y);x.lineTo(sx,y+6);}x.stroke();}
+  else{x.fillStyle=dark;for(let y=y1;y<y2;y+=3)x.fillRect(sx+1,y,1,.5);}}
+ if(b.kind==='truss'){// travée suspendue : grande poutre en losange au centre
+  const cy=(y1+y2)/2;x.fillStyle='rgba(10,20,40,.25)';x.beginPath();x.moveTo(X0+16,cy-16);x.lineTo(X0+24,cy);x.lineTo(X0+16,cy+16);x.fill();
+  for(const sx of [X0-17,X0+14]){x.fillStyle=dark;x.beginPath();x.moveTo(sx+1.5,cy-17);x.lineTo(sx+5,cy);x.lineTo(sx+1.5,cy+17);x.lineTo(sx-2,cy);x.fill();x.fillStyle=steel;x.beginPath();x.moveTo(sx+1.5,cy-15);x.lineTo(sx+4,cy);x.lineTo(sx+1.5,cy+15);x.lineTo(sx-1,cy);x.fill();x.strokeStyle=dark;x.lineWidth=.5;x.beginPath();for(let k=-12;k<=12;k+=4){x.moveTo(sx-1+Math.abs(k)/5,cy+k);x.lineTo(sx+4-Math.abs(k)/5,cy+k+4);}x.stroke();}
+  x.strokeStyle=dark;x.lineWidth=.8;x.beginPath();for(let y=cy-12;y<cy+12;y+=6){x.moveTo(X0-14,y);x.lineTo(X0+13,y+6);x.moveTo(X0+13,y);x.lineTo(X0-14,y+6);}x.stroke();}
+ else{// pont suspendu : deux pylônes et câbles
+  for(const ty of [y1+4,y2-4]){x.fillStyle='rgba(10,20,40,.3)';x.fillRect(X0-14,ty+2,32,5);for(const sx of [X0-15,X0+12]){x.fillStyle='#3a3e48';x.fillRect(sx-.5,ty-9.5,5,13);x.fillStyle='#b8bcc6';x.fillRect(sx,ty-9,4,12);x.fillStyle='#e8eaf0';x.fillRect(sx,ty-9,1.2,12);}x.fillStyle='#b8bcc6';x.fillRect(X0-15,ty-9,31,2.5);}
+  x.strokeStyle='#2a2e38';x.lineWidth=.7;for(const sx of [X0-13,X0+14]){x.beginPath();x.moveTo(sx,y1-4);x.quadraticCurveTo(sx+(sx<X0?-3:3),(y1+y2)/2,sx,y2-12);x.stroke();}}}

@@ -75,6 +75,7 @@ const ITEMS={
  rail:(q,E,B,x,y)=>{B(x-34,y-18,40,4,'#a8b0ba');q(x-34,y-14,40,2,'#5a606a');q(x-34,y-18,40,1,'#e8eef4');},
  scissors:(q,E,B,x,y,pose,f)=>{const o=(f|0)%2?2:0;q(x,y-16,2,14,'#ffd84a');q(x+2,y-18+o,2,14,'#e8b820');q(x+1,y-17,1,12,'#fff6a0');E(x-2,y+1,3,3,'#e0a820',(i,j)=>Math.abs(i)>1||Math.abs(j)>1);E(x+5,y+1,3,3,'#e0a820',(i,j)=>Math.abs(i)>1||Math.abs(j)>1);},
  keys:(q,E,B,x,y)=>{E(x+1,y-1,2,2,'#c8c8d0',(i,j)=>i||j);q(x+2,y,4,1,'#c8c8d0');},
+ brief:(q,E,B,x,y,pose,f)=>{const k=pose==='walk'?((f|0)%2):0;B(x-4,y-2+k,12,9,'#6a3a1a');q(x-4,y+1+k,12,1,'#4a2410');q(x,y-4+k,4,2,'#3a2010');q(x+1,y+2+k,2,2,'#ffd84a');},
 };
 const CHAR={
  petit:{hairStyle:'curly',hair:'#d8501a',top:'#3f7f3a',pants:'#4a3e2a',shoe:'#6a4020',item:ITEMS.clip,cheeks:1,
@@ -95,6 +96,8 @@ const CHAR={
   torso:(q,E,CY,B,y)=>{q(17,26+y,6,7,'#ffffff');q(19,27+y,2,12,'#d01e1e');for(let i=0;i<7;i++)q(14+i*2,27+y+Math.abs(3-i),2,2,'#ffd84a');E(20,34+y,3,3,'#ffd84a');q(20,33+y,1,3,'#2a4ab0');}},
  deneige:{hat:'tuque',hatCol:'#222228',pom:'#ff7a1a',hairStyle:'braid',hair:'#e8c860',top:'#ff7a1a',pants:'#ff7a1a',shoe:'#222',glove:'#333',cheeks:1,
   torso:(q,E,CY,B,y)=>{q(11,33+y,18,2,'#e0eaf2');q(11,38+y,18,2,'#e0eaf2');}},
+ lobby:{hairStyle:'slick',hair:'#8a8a94',glasses:'#0a0a10',grin:1,top:'#2e3a32',pants:'#2e3a32',shoe:'#0e0e0e',item:ITEMS.brief,
+  torso:(q,E,CY,B,y)=>{q(17,26+y,6,7,'#ffffff');q(19,27+y,2,12,'#e83a8a');q(14,26+y,3,10,'#222a24');q(23,26+y,3,10,'#222a24');q(24,29+y,3,2,'#ffffff');}},
  banlieue:{hat:'tuque',hatCol:'#c81e1e',hairStyle:'none',beard:'#6a3a1a',top:'#b02020',pants:'#2a4a8a',shoe:'#6a4020',item:ITEMS.keys,
   torso:(q,E,CY,B,y)=>{for(let j=27;j<43;j+=4)q(11,j+y,18,1,'#3a0a0a');for(let i=12;i<29;i+=4)q(i,27+y,1,16,'#3a0a0a');}},
 };
@@ -127,6 +130,35 @@ function railer(f){const c=mkCan(100,68),p=painter(c),k=f%2;
  box(p,38,8,24,20,'#ffcc2a');glass(p,42,11,16,11);ell(p,50,14,3,3,'#ffcc1a');
  for(let i=0;i<26;i++)box(p,60+i,14-((i*0.6)|0),3,4,'#e8b018');box(p,84,0,3,22,'#444450');box(p,70,22+k*2,28,4,'#a8b0ba');p(70,22+k*2,28,1,'#eef2f6');
  for(let j=0;j<5;j++)box(p,2,8+j*4,32,4,j%2?'#7a4a22':'#8e5a2a');return finish(c);}
+// foreuse à tunnel : long corps jaune, tête de coupe qui tourne, chenilles
+function foreuse(f){const c=mkCan(92,50),p=painter(c),r=f%4;
+ box(p,6,36,60,10,'#2e2e34');for(let i=0;i<58;i+=6)box(p,7+i+(r%2?3:0),38,4,6,'#55555e');wheel(p,12,41,5);wheel(p,60,41,5);
+ cyl(p,8,12,58,24,'#f0b828',3);p(8,30,58,3,'#1a1a1a');for(let i=10;i<64;i+=8)p(i,30,4,3,'#ffd84a');box(p,14,4,22,10,'#d89a10');glass(p,18,6,12,6);
+ box(p,40,6,14,7,'#5a5a64');p(42,8,10,1,'#8a8a94');
+ // tête de coupe
+ const t=T4('#8a909a');for(let j=-17;j<=17;j++)for(let i=-6;i<=6;i++){const nx=i/6.5,ny=j/17.5;if(nx*nx+ny*ny>1)continue;p(74+i,24+j,1,1,t[Math.abs(j)>13?2:1]);}
+ for(let k=0;k<4;k++){const a=(k/4+r/16)*Math.PI;const dy=Math.round(Math.cos(a)*15);p(73,24-dy,4,2,'#3a3a44');p(73,24+dy,4,2,'#3a3a44');}
+ for(let k=-2;k<=2;k++)ell(p,81,24+k*6,2,2,'#e8e8f0');p(66,14,6,20,'#6a6a74');return finish(c);}
+function moundSpr(k){const c=mkCan(44,20),p=painter(c);ell(p,22,12,19,6,'#7a5a3a');ell(p,22,10,14,5,'#9a7a52');[[8,8],[30,6],[18,5],[36,11]].forEach(([a,b],i)=>p(a+(k?1:0),b,3,2,i%2?'#5a3a22':'#b8946a'));return finish(c,'#2a1a10');}
+// décor des nouveaux quartiers
+function triplexSpr(brick,v){const c=mkCan(64,70),p=painter(c);
+ box(p,2,8,60,56,brick);for(let j=10;j<62;j+=3)for(let i=(j%6?3:0)+2;i<60;i+=6)p(i,j,1,1,shade(brick,.78));
+ p(0,4,64,5,shade(brick,.55));p(0,4,64,1,shade(brick,1.3));
+ for(let f=0;f<3;f++){const y=12+f*17;glass(p,8,y,9,10);glass(p,46,y,9,10);box(p,22,y-1,9,15,['#2a6a3a','#7a2a22','#2a4a8a'][(v+f)%3]);
+  box(p,4,y+11,56,2,'#2a2a30');for(let i=4;i<60;i+=4)p(i,y+8,1,3,'#2a2a30');p(4,y+8,56,1,'#2a2a30');}
+ // escalier extérieur en fer
+ for(let k=0;k<12;k++){p(34+(k%6)*2-(k>=6?6:0),62-k*4,7,1,'#1e1e26');}p(33,14,1,50,'#1e1e26');p(43,14,1,50,'#1e1e26');
+ box(p,0,62,64,6,'#9a9a9a');return finish(c);}
+function poolSpr(){const c=mkCan(36,24),p=painter(c);box(p,0,0,36,24,'#e8e4dc');for(let j=0;j<18;j++)p(3,3+j,30,1,shade('#3ab0e8',1.15-j*.02));for(let i=0;i<6;i++)p(6+i*5,6+(i%2)*6,3,1,'#bff0ff');p(28,2,2,8,'#c8c8d0');return finish(c);}
+function flowersSpr(v){return small(16,10,p=>{box(p,0,5,16,5,'#6a4a2a');for(let i=0;i<6;i++){p(1+i*2.5,3+(i%2),2,2,['#ff5a8a','#ffd84a','#ffffff','#c84aff'][(i+v)%4]);p(1.5+i*2.5,5,1,1,'#2a6a2a');}});}
+function blossomSpr(seed){return treeSpr(['#f8b8d0','#ffd0e0','#e890b0'],seed);}
+function churchSpr(){const c=mkCan(90,110),p=painter(c);
+ box(p,10,50,70,56,'#b8b0a0');for(let j=52;j<104;j+=4)p(10,j,70,1,'#a09888');
+ for(let j=0;j<22;j++)p(6+j*.2,30+j,78-j*.4,1,shade('#8a909c',1.2-j*.02));p(6,30,78,2,'#d8dce4');
+ box(p,36,14,18,40,'#c8c0b0');for(let j=0;j<30;j++){const w=Math.max(1,Math.round(9-j*.3));p(45-w,j-14+14,w*2,1,shade('#c8ccd4',1.2-j*.012));}p(44,0,2,6,'#ffd84a');p(42,2,6,2,'#ffd84a');
+ for(let i=0;i<4;i++){box(p,16+i*16,62,8,16,'#3a4a6a');p(17+i*16,63,6,1,'#8ab0e0');}box(p,39,80,12,26,'#5a3a22');p(44,80,2,26,'#3a2414');ell(p,45,40,4,4,'#3a4a6a');
+ return finish(c);}
+function boatSpr(){return small(30,14,p=>{box(p,2,6,26,6,'#f4f4f4');p(4,11,22,2,'#c81e1e');box(p,10,1,8,6,'#2a4a8a');glass(p,11,2,6,3);});}
 function tram(f){const c=mkCan(136,56),p=painter(c);
  box(p,4,10,126,34,'#f4f6f8');p(4,30,126,6,'#2a5ab8');p(4,36,126,3,'#1a3a8a');p(4,11,126,2,'#ffffff');
  for(let i=0;i<6;i++)glass(p,12+i*17,15,12,12);glass(p,116,13,12,16);box(p,46,15,9,26,'#d8dce4');p(50,15,1,26,'#9aa0aa');
@@ -180,15 +212,16 @@ function leafSpr(col){return small(8,6,p=>{p(1,2,5,2,col);p(2,1,3,4,col);p(3,2,1
 
 function buildAll(){
  for(const k of ['petit','calc','shop']){SPR[k]=[0,1,2].map(lv=>({idle:[0,1].map(f=>person(CHAR[k],'idle',f,lv)),atk:[person(CHAR[k],'atk',0,lv)]}));}
- for(const k of ['worker','consult','bur','railman','mayor','deneige','banlieue']){SPR[k]=[0,1,2,3].map(f=>person(CHAR[k],'walk',f));SPR[k+'_idle']=[0,1].map(f=>person(CHAR[k],'idle',f));}
+ for(const k of ['worker','consult','bur','railman','mayor','deneige','banlieue','lobby']){SPR[k]=[0,1,2,3].map(f=>person(CHAR[k],'walk',f));SPR[k+'_idle']=[0,1].map(f=>person(CHAR[k],'idle',f));}
  SPR.mayor_atk=person(CHAR.mayor,'atk',0);
- SPR.plow=[0,1,2].map(lv=>[0,1].map(f=>snowplow(f,lv)));SPR.mixer=[0,1,2,3].map(mixer);SPR.railer=[0,1].map(railer);SPR.tram=[tram(0)];
+ SPR.plow=[0,1,2].map(lv=>[0,1].map(f=>snowplow(f,lv)));SPR.mixer=[0,1,2,3].map(mixer);SPR.railer=[0,1].map(railer);SPR.tram=[tram(0)];SPR.foreuse=[0,1,2,3].map(foreuse);SPR.mound=[0,1].map(moundSpr);
  SPR.carR=[0,1].map(f=>car('#d62a2a',f));SPR.carB=[0,1].map(f=>car('#2a6ad6',f));SPR.carW=[0,1].map(f=>car('#e8e8ec',f));SPR.carY=[0,1].map(f=>car('#e8c020',f));
  SPR.cone=coneSpr();SPR.pie=pieSpr();SPR.paper=paperSpr();SPR.thumb=thumbSpr();SPR.heart=heartSpr();SPR.coin=coinSpr();
  SPR.puff=[0,1,2,3].map(puffSpr);SPR.spark=[0,1,2].map(sparkSpr);SPR.base=[0,1,2].map(baseSpr);SPR.flag=flagSpr();SPR.barrier=barrierSpr();
  SPR.leaf=['#e0701a','#c8281e','#f0a020'].map(leafSpr);
  SPR.maple=[['#e0701a','#f09030','#c85a10'],['#c8281e','#e04a2a','#a01a18'],['#f0a020','#ffc040','#d88010'],['#3a7a30','#4a8a3a','#2e6a2a']].map((c,i)=>[0,1].map(k=>treeSpr(c,i*7+k*3+1)));
  SPR.pine=pineSpr(0);SPR.pineSnow=pineSpr(1);SPR.bush=['#3a7a30','#4a8a3a'].map(bushSpr);
+ SPR.triplex=['#9a3a2a','#8a4a32','#a85a3a','#7a3a30'].map((b,i)=>triplexSpr(b,i));SPR.pool=poolSpr();SPR.flowers=[0,1].map(flowersSpr);SPR.blossom=[0,1].map(k=>blossomSpr(5+k*4));SPR.church=churchSpr();SPR.boat=boatSpr();
  SPR.lamp=lampSpr();SPR.bench=benchSpr();SPR.hydrant=hydrantSpr();SPR.snowman=snowmanSpr();SPR.leafPile=leafPileSpr();
 }
 buildAll();

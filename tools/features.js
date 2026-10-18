@@ -11,7 +11,12 @@ const setup=(mi,wave,secs,extra)=>p.evaluate(([mi,wave,secs,extra])=>{const g=__
 const scenes={
  pouvoirs:async()=>{await setup(0,6,14,"g.power(2,230,112);g.power(0);g.sim(50);");await p.waitForTimeout(150);await S('pouvoirs-tempete');},
  referendum:async()=>{await setup(0,7,12,"g.power(1);g.sim(30);");await p.waitForTimeout(150);await S('referendum-embranchement');},
- quartiers:async()=>{await p.evaluate(()=>{__game.state='maps';});await p.waitForTimeout(250);await S('quartiers');},
+ quartiers:async()=>{await p.evaluate(()=>{const S=__game.SAVE;S.done=[1,1,1,1,0,0];S.stars=[[3,2,1],[3,1,0],[2,0,0],[1,0,0]];__game.state='maps';});await p.waitForTimeout(250);await S('quartiers');},
+ limoilou:async()=>{await setup(3,6,16);await p.waitForTimeout(150);await S('limoilou');},
+ charlesbourg:async()=>{await setup(4,7,14);await p.waitForTimeout(150);await S('charlesbourg-foreuses');},
+ ponts:async()=>{await setup(5,12,22);await p.waitForTimeout(150);await S('ponts-boss');},
+ survie:async()=>{await p.evaluate(()=>{const g=__game;g.startMap(1,1,true);const G=g.G;G.appuis=5000;G.m.pads.forEach((_,i)=>{if(i%3===2)return;g.build(i,g.DKEYS[i%5]);g.upgrade(i);});for(let k=0;k<13;k++){G.queue=[];g.nextWave();g.sim(60*6);}G.enemies.forEach(e=>{});g.render();});await p.waitForTimeout(150);await S('survie');},
+ records:async()=>{await p.evaluate(()=>{const S=__game.SAVE;S.scores=[{s:9150,mode:'SURVIE',map:'SAINT-ROCH',diff:1,w:27,d:'2026-10-18'},{s:6240,mode:'CAMPAGNE',map:'LES PONTS',diff:2,w:12,d:'2026-10-18'},{s:3120,mode:'CAMPAGNE',map:'VIEUX-QUÉBEC',diff:1,w:10,d:'2026-10-17'},{s:2400,mode:'SURVIE',map:'LIMOILOU',diff:0,w:15,d:'2026-10-17'}];__game.state='scores';});await p.waitForTimeout(250);await S('records');},
 };
 for(const k in scenes)if(!ONLY.length||ONLY.includes(k))await scenes[k]();
 console.log('erreurs',errs);await b.close();})();

@@ -37,8 +37,10 @@ const EN={
  railman:{name:'POSEUR DE RAILS',hp:70,spd:16,rew:13,leak:1,cost:.06},
  mixer:{name:'BÉTONNIÈRE',hp:230,spd:12,rew:34,leak:3,armor:.4,heavy:1,cost:.25},
  railer:{name:"LA POSEUSE DE RAILS",hp:2000,spd:7,rew:120,leak:10,armor:.3,heavy:1,crush:1,boss:1,cost:1},
+ lobby:{name:'LOBBYISTE',hp:55,spd:24,rew:14,leak:1,cost:.1,aura:1},
+ foreuse:{name:'FOREUSE',hp:300,spd:10,rew:40,leak:2,armor:.2,heavy:1,cost:.3,burrow:1},
  tram:{name:"LE MAIRE TRAMWAY",hp:4500,spd:6,rew:400,leak:99,armor:.3,heavy:1,crush:1,boss:1,ribbon:1,cost:3}};
-const HPMUL=[2,1.95,2.25];// mode Normal
+const HPMUL=[2,1.95,2.25,1.95,1.45,1.55];// mode Normal
 // modes de difficulté : PV des ennemis, appuis de départ, patience, délai entre les vagues
 const DIFF=[{name:'FACILE',hp:.6,ap:1.4,pat:30,auto:1.4,spd:1,col:'#5fd068',desc:'Pour découvrir : chantier lent, beaucoup de patience.'},{name:'NORMAL',hp:1,ap:1,pat:20,auto:1,spd:1,col:'#ffd84a',desc:'Le défi prévu.'},{name:'DIFFICILE',hp:1.06,ap:1.05,pat:18,auto:.85,spd:1.03,rew:.9,pcd:1.15,col:'#ff5a3a',desc:'Chantier blindé et pressé. Bonne chance !'}];
 const BUDGET0=3.3,PATIENCE0=20;
@@ -46,31 +48,37 @@ const BUDGET0=3.3,PATIENCE0=20;
 // ---------- ÉTAT ----------
 let state='title',G=null,T=0,menuSel=0,introPage=0,paused=false,speed=1;
 const MAPCAN=[];function mapCan(i){return MAPCAN[i]||(MAPCAN[i]=renderMap(MAPS[i]));}
-let SAVE={done:[0,0,0],stars:[[0,0,0],[0,0,0],[0,0,0]],diff:1};try{const s=JSON.parse(localStorage.laTribu||'null');if(s&&s.done)SAVE=s;}catch(e){}
+let SAVE={done:[0,0,0],stars:[[0,0,0],[0,0,0],[0,0,0]],diff:1,scores:[],surv:[]};try{const s=JSON.parse(localStorage.laTribu||'null');if(s&&s.done)SAVE=s;}catch(e){}
 // ancienne sauvegarde : une note par carte = mode Normal
-SAVE.stars=(SAVE.stars||[]).map(v=>Array.isArray(v)?v:[0,v|0,0]);if(SAVE.diff==null)SAVE.diff=1;
+SAVE.stars=(SAVE.stars||[]).map(v=>Array.isArray(v)?v:[0,v|0,0]);if(SAVE.diff==null)SAVE.diff=1;SAVE.scores=SAVE.scores||[];SAVE.surv=SAVE.surv||[];
 function starsOf(i,d){return (SAVE.stars[i]||[0,0,0])[d]|0;}
-let diffSel=SAVE.diff;
+let diffSel=SAVE.diff,modeSel=0;// mode : 0 campagne, 1 survie
 function persist(){try{localStorage.laTribu=JSON.stringify(SAVE);}catch(e){}}
 const unlocked=i=>i===0||SAVE.done[i-1];
 function fmtG(v){return v.toFixed(2).replace('.',',')+' G$';}
 
-function startMap(i,d=diffSel){const m=MAPS[i],D=DIFF[d];
- G={mi:i,m,diff:d,D,pat0:D.pat,wave:0,queue:[],enemies:[],towers:{},cars:[],shots:[],fx:[],appuis:Math.round(m.appuis*D.ap),patience:D.pat,cost:BUDGET0,costShown:BUDGET0,rail:m.routes.map(()=>0),rc:0,pw:[0,0,0],aim:-1,stormT:0,refT:0,holes:[],t:0,auto:30,sel:-1,opt:-1,kills:0,leaks:0,bossOn:null,spent:0,shake:0,leakLog:{},dmgLog:{}};
+function startMap(i,d=diffSel,surv=false){const m=MAPS[i],D=DIFF[d];
+ G={mi:i,m,diff:d,D,surv,waves:surv?[]:m.waves,pat0:D.pat,wave:0,queue:[],enemies:[],towers:{},cars:[],shots:[],fx:[],appuis:Math.round(m.appuis*D.ap),patience:D.pat,cost:BUDGET0,costShown:BUDGET0,rail:m.routes.map(()=>0),rc:0,pw:[0,0,0],aim:-1,stormT:0,refT:0,holes:[],t:0,auto:30,sel:-1,opt:-1,kills:0,leaks:0,bossOn:null,spent:0,shake:0,leakLog:{},dmgLog:{}};
  state='play';paused=false;speed=1;playSong(m.song);setMusicIntensity(0);}
-function waveTotal(){return G.m.waves.length;}
+function waveTotal(){return G.surv?1e9:G.waves.length;}
+// mode Survie : vagues sans fin, de plus en plus fournies ; boss toutes les 10 vagues
+function genWave(n){const k=n+1,w=[];
+ const pool=[['worker',0],['consult',1],['railman',2],['bur',3],['lobby',4],['mixer',5],['foreuse',7]].filter(p=>k>p[1]).map(p=>p[0]);
+ const groups=1+Math.min(3,(k/4)|0);
+ for(let g=0;g<groups;g++){const t=pool[(n*5+g*3+((n/3)|0))%pool.length],heavy=EN[t].heavy;const tank=t==='bur'?.55:t==='lobby'?.7:1;w.push([t,heavy?Math.min(10,1+((k/6)|0)):Math.round(Math.min(30,4+k*.7)*tank),heavy?Math.max(1.6,3.4-k*.04):Math.max(.35,1.2-k*.025),g*5]);}
+ if(k%10===0)w.push([k%20===0?'tram':'railer',1,1,2]);return w;}
 function canCall(){return state==='play'&&G.wave<waveTotal()&&G.queue.length===0;}
-function nextWave(){if(!canCall())return false;const w=G.m.waves[G.wave];
+function nextWave(){if(!canCall())return false;if(G.surv&&G.waves.length<=G.wave)G.waves.push(genWave(G.wave));const w=G.waves[G.wave];
  // appel hâtif : bonus d'appuis
  if(G.wave>0&&G.auto>1){const b=Math.round(G.auto);G.appuis+=b;addTxt(W-70,H-30,'APPEL HÂTIF +'+b,'#7f7');}
  // achat local : chaque commerçant rapporte des appuis à chaque nouvelle vague
  if(G.wave>0){let inc=0;for(const k in G.towers){const tw=G.towers[k];if(tw.type==='shop')inc+=DEFS.shop.lv[tw.lv].inc;}if(inc){G.appuis+=inc;addTxt(70,HUD+12,'ACHAT LOCAL +'+inc,'#7f7');}}
  for(const[type,n,iv,delay] of w)for(let k=0;k<n;k++)G.queue.push({type,t:G.t+(delay||0)+k*iv});
  G.queue.sort((a,b)=>a.t-b.t);G.wave++;G.auto=0;G.armed=0;G.cost+=.07;
- if(w.some(g=>EN[g[0]].boss)){playSong('boss');setMusicIntensity(1);}else setMusicIntensity(Math.min(1,G.wave/waveTotal()));
+ if(w.some(g=>EN[g[0]].boss)){playSong('boss');setMusicIntensity(1);}else setMusicIntensity(Math.min(1,G.surv?G.wave/20:G.wave/waveTotal()));
  SFX.go();return true;}
-function spawn(type){const d=EN[type],m=G.m,mul=(d.boss?1+(G.D.hp-1)*.8:HPMUL[G.mi]*G.D.hp)*(d.boss?1:1+G.wave*.04);
- const ri=d.boss?0:(G.rc++)%m.routes.length,Rt=m.routes[ri];const rew=Math.round(d.rew*(1+(HPMUL[G.mi]-1)*.35)*(G.D.rew||1));const e={type,d,rew,ri,R:Rt,s:-6,off:d.heavy?0:(Math.random()*8-4),hp:d.hp*mul,max:d.hp*mul,slowT:0,slowK:1,dots:[],blk:null,flash:0,f:Math.random()*4,healT:2+Math.random()*2,ribT:5,ph2:0,x:0,y:0,face:1};
+function spawn(type){const d=EN[type],m=G.m,mul=(d.boss?(1+(G.D.hp-1)*.8)*(m.bossMul||1):(G.surv?1.3:HPMUL[G.mi])*G.D.hp)*(d.boss?(G.surv?1+G.wave*.05:1):1+G.wave*(G.surv?.06:.04));
+ const ri=d.boss?0:(G.rc++)%m.routes.length,Rt=m.routes[ri];const rew=Math.round(d.rew*(1+(HPMUL[G.mi]-1)*.35)*(G.D.rew||1));const e={type,d,rew,ri,R:Rt,s:-6,off:d.heavy?0:(Math.random()*8-4),hp:d.hp*mul,max:d.hp*mul,slowT:0,slowK:1,dots:[],blk:null,flash:0,f:Math.random()*4,healT:2+Math.random()*2,burT:3+Math.random()*3,under:0,boostT:0,ribT:5,ph2:0,x:0,y:0,face:1};
  G.enemies.push(e);if(d.boss){G.bossOn=e;addTxt(W/2,70,d.name+' ARRIVE !','#ff5a3a',2.5,10);SFX.siren();G.shake=.4;}return e;}
 
 // ---------- TOURS ----------
@@ -89,7 +97,7 @@ function towerUpdate(tw,dt){const D=DEFS[tw.type],L=D.lv[tw.lv];tw.kick=Math.max
   tw.slots.forEach((sl,i)=>{if(sl.car&&sl.car.hp<=0){sl.car=null;sl.resp=L.resp;}if(!sl.car){sl.resp-=dt;if(sl.resp<=0){const s=tw.s0+(i-(L.n-1)/2)*11,q=posAt(G.m.routes[tw.ri],s);sl.car={tw,s,ri:tw.ri,sOn:{},x:q.x,y:q.y,dx:q.dx,dy:q.dy,hp:L.hp,max:L.hp,eng:[],spr:CARSPR[(tw.pi+i)%4],honkT:0,arrive:.4};G.cars.push(sl.car);SFX.honk&&SFX.honk(q.x);}}else sl.car.max=L.hp;});
   return;}
  tw.cd-=dt;if(tw.cd>0)return;
- const inR=G.enemies.filter(e=>e.hp>0&&e.s>0&&Math.hypot(e.x-tw.x,e.y-tw.y)<L.rng).sort((a,b)=>(a.R.len-a.s)-(b.R.len-b.s));if(!inR.length){tw.cd=.1;return;}
+ const inR=G.enemies.filter(e=>e.hp>0&&e.s>0&&!e.under&&Math.hypot(e.x-tw.x,e.y-tw.y)<L.rng).sort((a,b)=>(a.R.len-a.s)-(b.R.len-b.s));if(!inR.length){tw.cd=.1;return;}
  const t=inR[0];tw.face=t.x>=tw.x?1:-1;tw.cd=L.rate;tw.kick=1;
  if(tw.type==='calc'){G.shots.push({k:'num',x:tw.x+tw.face*5,y:tw.y-12,t,dmg:L.dmg,spd:170,ch:'$0123456789%'[(Math.random()*12)|0]});SFX.blip();}
  else if(tw.type==='petit'){inR.slice(0,L.tg).forEach(e=>G.shots.push({k:'paper',x:tw.x,y:tw.y-12,t:e,dot:L.dot,dur:L.dur,spd:110}));SFX.paper&&SFX.paper(tw.x);}
@@ -110,6 +118,11 @@ function enemyUpdate(e,dt){const d=e.d,m=e.R;e.flash=Math.max(0,e.flash-dt);
  // découragement (pétition)
  for(const o of e.dots){const k=Math.min(dt,o.t);o.t-=dt;hurt(e,o.dps*k,false,'petit');}e.dots=e.dots.filter(o=>o.t>0);if(e.hp<=0)return;
  if(e.slowT>0){e.slowT-=dt;if(e.slowT<=0)e.slowK=1;}
+ e.boostT=Math.max(0,e.boostT-dt);
+ // lobbyiste : ses « contacts » font accélérer les voisins
+ if(d.aura)for(const o of G.enemies)if(o!==e&&o.hp>0&&!o.d.boss&&Math.abs(o.x-e.x)<32&&Math.hypot(o.x-e.x,o.y-e.y)<32)o.boostT=.3;
+ // foreuse : passe sous terre (intouchable) puis ressort
+ if(d.burrow&&e.s>8){e.burT-=dt;if(e.burT<=0){e.under=!e.under;e.burT=e.under?2:5.5;puff(e.x,e.y,'#8a6a4a',8);if(!e.under)G.shake=Math.max(G.shake,.12);}}
  // fonctionnaire : coup d'étampe « APPROUVÉ » qui soigne les voisins
  if(d.heal){e.healT-=dt;if(e.healT<=0){e.healT=4;let n=0;for(const o of G.enemies)if(o!==e&&o.hp>0&&!o.d.boss&&Math.hypot(o.x-e.x,o.y-e.y)<34){o.hp=Math.min(o.max,o.hp+o.max*.1);n++;}if(n){addTxt(e.x,e.y-22,'APPROUVÉ !','#ff4a4a',.9);SFX.stamp&&SFX.stamp(e.x);}}}
  // consultant : la facture monte tant qu'il est là
@@ -118,11 +131,11 @@ function enemyUpdate(e,dt){const d=e.d,m=e.R;e.flash=Math.max(0,e.flash-dt);
  if(d.ribbon){e.ribT-=dt;if(e.ribT<=0){e.ribT=e.ph2?6:8;for(let k=0;k<2;k++){const c=spawn('consult');c.ri=e.ri;c.R=e.R;c.s=Math.max(0,e.s-12-k*8);}addTxt(e.x,e.y-40,'« INAUGURATION ! »','#ffd84a',1.4);SFX.coins&&SFX.coins(e.x);}
   if(!e.ph2&&e.hp<e.max*.5){e.ph2=1;addTxt(W/2,74,'« ON NE RECULE PAS ! » LE MAIRE ACCÉLÈRE','#ff8a3a',2.5,9);for(let k=0;k<3;k++){const c=spawn('bur');c.ri=e.ri;c.R=e.R;c.s=Math.max(0,e.s-10-k*10);}G.shake=.3;}}
  // blocage par les autos
- let car=null;for(const c of G.cars){if(c.hp<=0||c.arrive>0)continue;const cs=carS(c,e.ri);if(cs!=null&&e.s>cs-7&&e.s<cs+2){if(d.crush){c.hp=0;addTxt(c.x,c.y-12,'ÉCRASÉE !','#f84',.9);puff(c.x,c.y,'#ccc',10);SFX.smash&&SFX.smash('crate',c.x);continue;}
+ let car=null;if(!e.under)for(const c of G.cars){if(c.hp<=0||c.arrive>0)continue;const cs=carS(c,e.ri);if(cs!=null&&e.s>cs-7&&e.s<cs+2){if(d.crush){c.hp=0;addTxt(c.x,c.y-12,'ÉCRASÉE !','#f84',.9);puff(c.x,c.y,'#ccc',10);SFX.smash&&SFX.smash('crate',c.x);continue;}
    if(c.eng.includes(e)||c.eng.length<2){car=c;if(!c.eng.includes(e))c.eng.push(e);break;}}}
  e.blk=car;
  if(car){car.hp-=(d.heavy?14:7)*dt;if(car.hp<=0){car.eng=[];puff(car.x,car.y,'#aaa',8);}}
- else{let sp=d.spd*G.D.spd*e.slowK*(e.ph2?1.25:1);if(G.stormT>0)sp*=d.boss?.7:.4;if(G.refT>0)sp*=d.boss?.5:0;if(e.holeK)sp*=e.holeK;e.s+=sp*dt;e.f+=sp*dt*.18;}
+ else{let sp=d.spd*G.D.spd*e.slowK*(e.ph2?1.25:1);if(G.stormT>0)sp*=d.boss?.7:.4;if(G.refT>0)sp*=d.boss?.5:0;if(e.holeK)sp*=e.holeK;if(e.boostT>0)sp*=1.3;if(e.under)sp*=1.2;e.s+=sp*dt;e.f+=sp*dt*.18;}
  const q=posAt(m,e.s);e.x=q.x-q.dy*e.off;e.y=q.y+q.dx*e.off;if(Math.abs(q.dx)>.3)e.face=q.dx>0?1:-1;
  if(e.s>G.rail[e.ri])G.rail[e.ri]=Math.min(m.len,e.s);
  if(e.s>=m.len){// rendu à l'hôtel de ville
@@ -130,7 +143,7 @@ function enemyUpdate(e,dt){const d=e.d,m=e.R;e.flash=Math.max(0,e.flash-dt);
 
 // ---------- PROJECTILES ----------
 function shotUpdate(s,dt){
- if(s.k==='pie'){s.u+=dt/s.dur;if(s.u>=1){s.done=1;let n=0;for(const e of G.enemies)if(e.hp>0&&Math.hypot(e.x-s.tx,e.y-s.ty)<s.spl){hurt(e,s.dmg,false,'shop');n++;}puff(s.tx,s.ty,'#c9893c',6);if(G.fx.length<150)G.fx.push({k:'cloud',x:s.tx,y:s.ty,t:.35,m:.35,s:1.3});SFX.splash&&SFX.splash(s.tx);}return;}
+ if(s.k==='pie'){s.u+=dt/s.dur;if(s.u>=1){s.done=1;let n=0;for(const e of G.enemies)if(e.hp>0&&!e.under&&Math.hypot(e.x-s.tx,e.y-s.ty)<s.spl){hurt(e,s.dmg,false,'shop');n++;}puff(s.tx,s.ty,'#c9893c',6);if(G.fx.length<150)G.fx.push({k:'cloud',x:s.tx,y:s.ty,t:.35,m:.35,s:1.3});SFX.splash&&SFX.splash(s.tx);}return;}
  const t=s.t;if(!t||t.hp<=0){s.done=1;return;}const dx=t.x-s.x,dy=t.y-8-s.y,dd=Math.hypot(dx,dy);
  if(dd<5){s.done=1;if(s.k==='num'){hurt(t,s.dmg,true,'calc');if(G.fx.length<150)G.fx.push({k:'spark',x:t.x+(Math.random()*6-3),y:t.y-12,t:.18,m:.18});}else{t.dots.push({dps:s.dot,t:s.dur});if(t.dots.length>3)t.dots.shift();}return;}
  s.x+=dx/dd*s.spd*dt;s.y+=dy/dd*s.spd*dt;}
@@ -155,7 +168,7 @@ function power(j,x,y){if(!powerReady(j)){SFX.block&&SFX.block();return false;}co
 function powersUpdate(dt){for(let j=0;j<3;j++)G.pw[j]=Math.max(0,G.pw[j]-dt);G.stormT=Math.max(0,G.stormT-dt);
  if(G.refT>0){G.refT-=dt;for(const q of G.queue)q.t+=dt;if(G.armed)G.auto+=dt;}
  for(const e of G.enemies)e.holeK=0;
- for(const h of G.holes){h.t-=dt;for(const e of G.enemies)if(e.hp>0&&e.s>0&&Math.hypot(e.x-h.x,(e.y-h.y)*1.3)<14){hurt(e,(e.d.heavy?12:8)*HPMUL[G.mi]*dt,false,'hole');e.holeK=.5;}}
+ for(const h of G.holes){h.t-=dt;for(const e of G.enemies)if(e.hp>0&&e.s>0&&!e.under&&Math.hypot(e.x-h.x,(e.y-h.y)*1.3)<14){hurt(e,(e.d.heavy?12:8)*HPMUL[G.mi]*dt,false,'hole');e.holeK=.5;}}
  G.holes=G.holes.filter(h=>h.t>0);}
 function update(dt){if(state!=='play'||paused)return;G.t+=dt;powersUpdate(dt);
  if(!G.queue.length&&G.wave<waveTotal()){if(!G.armed){G.armed=1;G.auto=(G.wave===0?30:14)*G.D.auto;}G.auto-=dt;if(G.auto<=0)nextWave();}
@@ -169,8 +182,13 @@ function update(dt){if(state!=='play'||paused)return;G.t+=dt;powersUpdate(dt);
  G.shake=Math.max(0,G.shake-dt);G.costShown+=(G.cost-G.costShown)*Math.min(1,dt*3);
  if(G.patience<=0){G.patience=0;endMap(false);return;}
  if(G.wave>=waveTotal()&&!G.queue.length&&!G.enemies.length)endMap(true);}
-function endMap(win){state=win?'win':'lose';G.endT=0;menuSel=0;G.sel=-1;
- if(win){const st=G.patience>=G.pat0*.9?3:G.patience>=G.pat0*.5?2:1;SAVE.done[G.mi]=1;SAVE.stars[G.mi]=SAVE.stars[G.mi]||[0,0,0];SAVE.stars[G.mi][G.diff]=Math.max(SAVE.stars[G.mi][G.diff]|0,st);G.stars=st;persist();playSong(G.mi===2?'win':'jclear');if(G.mi===2)state='ending';}
+// pointage local (meilleurs 10)
+function scoreOf(win){const k=1+G.diff*.5;return Math.round(G.surv?(G.wave*150+G.kills*5)*k:(G.kills*5+G.patience*40+(win?500:0))*k);}
+function recordScore(win){const d=new Date(),e={s:scoreOf(win),mode:G.surv?'SURVIE':'CAMPAGNE',map:G.m.name,diff:G.diff,w:G.wave,d:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+ SAVE.scores.push(e);SAVE.scores.sort((a,b)=>b.s-a.s);SAVE.scores=SAVE.scores.slice(0,10);G.score=e.s;G.rank=SAVE.scores.indexOf(e);
+ if(G.surv)SAVE.surv[G.mi]=Math.max(SAVE.surv[G.mi]|0,G.wave);persist();}
+function endMap(win){state=win?'win':'lose';G.endT=0;menuSel=0;G.sel=-1;if(win||G.surv)recordScore(win);else G.score=0,G.rank=-1;
+ if(win){const st=G.patience>=G.pat0*.9?3:G.patience>=G.pat0*.5?2:1;SAVE.done[G.mi]=1;SAVE.stars[G.mi]=SAVE.stars[G.mi]||[0,0,0];SAVE.stars[G.mi][G.diff]=Math.max(SAVE.stars[G.mi][G.diff]|0,st);G.stars=st;persist();const fin=G.mi===2||G.m.final;playSong(fin?'win':'jclear');if(fin)state='ending';}
  else playSong('jover');}
 
 // ---------- DESSIN : outils ----------
@@ -224,8 +242,11 @@ function drawEnemy(e){const d=e.d;let im;
  if(e.type==='tram'){const bob=Math.sin(T*6)*.5;sh0(e.x,e.y+5,34,4);spr(SPR.tram[0],e.x,e.y+7,e.face,1,e.flash>0);
   const atk=e.ribT>(e.ph2?5.4:7.4);spr(atk?SPR.mayor_atk:SPR.mayor_idle[(T*3|0)%2],e.x-e.face*6,e.y-14+bob,e.face,1.15,e.flash>0);
   if(e.ph2){for(let k=0;k<3;k++){const t=(T*1.5+k/3)%1;X.globalAlpha=1-t;spr(SPR.puff[1],e.x-e.face*20,e.y-24-t*14,1,.6+t);}X.globalAlpha=1;}return;}
+ if(e.under){spr(SPR.mound[(T*8|0)%2],e.x,e.y+3);if(((T*12)|0)%3===0&&G.fx.length<140)G.fx.push({k:'pt',x:e.x-e.face*12,y:e.y,vx:-e.face*20,vy:-20,t:.3,m:.3,col:'#8a6a4a'});if(e.hp<e.max)bar(e.x-7,e.y-12,14,2,e.hp/e.max,'#f44');return;}
+ if(d.aura){X.strokeStyle=`rgba(255,216,74,${.35+.2*Math.sin(T*6)})`;X.lineWidth=.8;X.beginPath();X.ellipse(e.x,e.y,30,16,0,0,7);X.stroke();}
+ if(e.boostT>0&&!d.aura){X.fillStyle='rgba(255,230,120,.7)';for(let k=0;k<3;k++)X.fillRect(e.x-e.face*(8+k*3)-1,e.y-14+k*4,4,.8);}
  const arr=SPR[e.type]||SPR.worker;im=arr[(e.f|0)%arr.length];
- sh0(e.x,e.y+1,d.heavy?(e.type==='railer'?24:17):6,d.heavy?3.5:2.2);
+ sh0(e.x,e.y+1,d.heavy?(e.type==='railer'?24:e.type==='foreuse'?20:17):6,d.heavy?3.5:2.2);
  const by=e.blk?Math.sin(T*20)*.5:0;spr(im,e.x,e.y+2+by,e.face,1,e.flash>0);
  // poussière des engins lourds
  if(d.heavy&&!e.blk&&((T*10+e.off)|0)%4===0&&G.fx.length<140)G.fx.push({k:'dust',x:e.x-e.face*10,y:e.y,t:.5,m:.5});
@@ -301,7 +322,7 @@ function drawHUD(){const g=X.createLinearGradient(0,0,0,HUD);g.addColorStop(0,'r
  text(String(G.patience),15,2.5,low?'#ff7a6a':'#fff',8);
  spr(SPR.thumb,40,12.5);const ap=String(Math.floor(G.appuis));text(ap,47,2.5,'#bfffbf',8);text('APPUIS',48+ap.length*5.2+2,4.5,'#8c8',5,'left',null);
  X.fillStyle='rgba(255,255,255,.1)';X.fillRect(98,2,1,HUD-4);
- text('VAGUE',104,4.5,'#9fdcff',5,'left',null);text(Math.min(G.wave,waveTotal())+'/'+waveTotal(),126,2.5,'#fff',8);
+ text('VAGUE',104,4.5,'#9fdcff',5,'left',null);text(G.surv?String(G.wave):Math.min(G.wave,waveTotal())+'/'+waveTotal(),126,2.5,G.surv?'#ff9a4a':'#fff',8);
  // panneau du coût du projet
  const wob=G.cost-G.costShown>.005?Math.sin(T*40):0;panel(160,1.5,146,11,{c1:'#b0281e',c2:'#5a0e0a',bd:'#ffd84a',studs:false});text('COÛT DU PROJET',165,3.8,'#ffd8c0',5,'left',null);text(fmtG(G.costShown),302,2.5+wob*.6,'#fff27a',7,'right');
  button('spd',W-56,1,17,12,speed===2?'x2':'x1',()=>{speed=speed===2?1:2;SFX.blip();},{nav:false,size:6});
@@ -309,7 +330,7 @@ function drawHUD(){const g=X.createLinearGradient(0,0,0,HUD);g.addColorStop(0,'r
  button('mute',W-20,1,17,12,muted?'♪×':'♪',toggleMute,{nav:false,size:6});
  drawPowers();
  if(G.bossOn&&G.sel<0){const b=G.bossOn,by=H-16;panel(110,by,172,12,{c1:'#5a1a1a',c2:'#2a0a0a',bd:'#ff6a4a',studs:false});text(b.d.name,114,by+2,'#fff',6,'left',null);bar(188,by+3.5,90,5,b.hp/b.max,b.ph2&&(T*6|0)%2?'#ffb02a':'#ff4a2a');}
- if(canCall()){const n=Math.ceil(G.auto),pulse=n<=5&&G.wave>0&&(T*4|0)%2;const lab=G.wave===0?'▶ LANCER LA VAGUE 1':'▶ VAGUE '+(G.wave+1)+' ('+n+')';button('wave',W-98,H-18,94,15,lab,()=>{nextWave();},{nav:false,c1:pulse?'#3aba4a':'#2a8a3a',c2:'#0e3a14',size:6});}
+ if(canCall()){const n=Math.ceil(G.auto),pulse=n<=5&&G.wave>0&&(T*4|0)%2;const lab=G.wave===0?(G.surv?'▶ LANCER LA SURVIE':'▶ LANCER LA VAGUE 1'):'▶ VAGUE '+(G.wave+1)+' ('+n+')';button('wave',W-98,H-18,94,15,lab,()=>{nextWave();},{nav:false,c1:pulse?'#3aba4a':'#2a8a3a',c2:'#0e3a14',size:6});}
  if(G.wave===0&&G.sel<0&&!Object.keys(G.towers).length){panel(W/2-110,H-40,220,20,{a:.88});text('TOUCHE UN EMPLACEMENT « + » POUR PLACER UN CITOYEN',W/2,H-36.5,'#fff',5,'center');text('Bloque le chantier avant l\'hôtel de ville !',W/2,H-28.5,'#ffd84a',6,'center');}
  if(paused&&state==='play')drawPause();}
 function drawMenu(){const i=G.sel,tw=G.towers[i],[x,y]=G.m.pads[i];
@@ -356,6 +377,7 @@ function drawTitle(dt){skyline(T);dim(.05,.45);
  snowOverlay(dt);logo(14);
  button('t_play',W/2-50,96,100,18,'JOUER',()=>{introPage=0;state='intro';SFX.confirm();},{kb:1,size:8,c1:'#2a9a3a',c2:'#0e4a18'});
  button('t_help',W/2-50,118,100,18,'COMMENT JOUER',()=>{state='help';SFX.blip();},{kb:1});
+ button('t_rec',W/2-50,140,100,18,'RECORDS',()=>{state='scores';SFX.blip();},{kb:1});
  text('Satire fictive · personnages inventés',W/2,H-9,'rgba(255,255,255,.75)',5,'center');}
 const INTRO=[
  {img:'intro1',cap:"Québec, de nos jours. Le Maire Tramway dévoile son grand projet : « Un tramway pour tout le monde ! Coût : 3,30 G$... à peu près. »"},
@@ -383,32 +405,46 @@ function drawHelp(){skyline(T);dim(.78);title('COMMENT JOUER',W/2,8,'#ffd84a',10
  DKEYS.forEach((k,i)=>{const D=DEFS[k],im=iconOf(k,0,(T*2)|0);panel(10,y,W-20,18,{a:.6,studs:false});spr(im,24,y+17,1,Math.min(1,17/(im.height/im.r),22/(im.width/im.r)));text(D.name+' ('+D.cost+')',40,y+2,'#ffd84a',6);text(D.desc,40,y+10,'#ddd',5,'left',null);y+=20;});
  text('Clavier : ←→ emplacement · 1-5 recruter · U améliorer · V vendre · Q E R pouvoirs · N vague · F vitesse · P pause · M muet',W/2,H-11,'#9fdcff',5,'center',null);
  button('h_back',8,H-30,60,14,'◀ RETOUR',()=>{state='title';menuSel=0;},{kb:1,size:6});}
-function drawMaps(){skyline(T);dim(.6);title('CHOISIS TON QUARTIER',W/2,10,'#ffd84a',10);
- MAPS.forEach((m,i)=>{const x=12+i*124,y=34,lock=!unlocked(i);button('m'+i,x,y,112,128,'',()=>{if(lock){SFX.block&&SFX.block();return;}SFX.confirm();startMap(i);},{kb:1,dis:lock});
-  X.fillStyle='#120a18';X.fillRect(x+3,y+3,106,60.5);X.drawImage(mapCan(i),x+4,y+4,104,58.5);if(lock){X.fillStyle='rgba(0,0,0,.65)';X.fillRect(x+4,y+4,104,58.5);text('VERROUILLÉ',x+56,y+28,'#ccc',7,'center');}
-  else{const im=SPR[['worker','consult','mixer'][i]];const a=Array.isArray(im)?im[(T*6|0)%im.length]:im;spr(a,x+96,y+60,-1,.8);}
-  text((i+1)+'. '+m.name,x+56,y+67,'#fff',7,'center');wrapText(m.sub,x+8,y+79,96,'#ffd84a',5,7);text(m.waves.length+' vagues',x+56,y+100,'#9fdcff',6,'center');
-  for(let s=0;s<3;s++)star(x+44+s*12,y+116,5,s<starsOf(i,diffSel)?DIFF[diffSel].col:'#555');
-  for(let d=0;d<3;d++){X.fillStyle='#120a18';X.fillRect(x+93+d*5,y+111,4,4);X.fillStyle=starsOf(i,d)?DIFF[d].col:'#3a3a48';X.fillRect(x+93.5+d*5,y+111.5,3,3);}});
- diffRow(168);
- button('mp_back',8,H-22,60,14,'◀ TITRE',()=>{state='title';menuSel=0;playSong('title');},{kb:1,size:6});}
-function diffRow(y){text('DIFFICULTÉ',W/2-132,y+3.5,'#9fdcff',6,'left');DIFF.forEach((D,d)=>{const on=d===diffSel;button('d'+d,W/2-74+d*76,y,72,15,D.name,()=>{diffSel=d;SAVE.diff=d;persist();SFX.blip();},{kb:1,size:6,c1:on?D.col:'#2a3a7a',c2:on?shade(D.col,.45):'#0e1434',bd:on?'#fff':'#ffd84a'});});text(DIFF[diffSel].desc,W/2,y+18,'#ddd',5,'center',null);}
+function lockIcon(x,y){X.fillStyle='#120a18';X.fillRect(x-5,y-2,10,9);X.fillStyle='#c8c8d0';X.fillRect(x-4.5,y-1.5,9,8);X.strokeStyle='#c8c8d0';X.lineWidth=1.5;X.beginPath();X.arc(x,y-2,3,Math.PI,0);X.stroke();X.fillStyle='#120a18';X.fillRect(x-.5,y+1,1.5,3);}
+function drawMaps(){skyline(T);dim(.62);title(modeSel?'SURVIE : CHOISIS TON QUARTIER':'CHOISIS TON QUARTIER',W/2,5,modeSel?'#ff9a4a':'#ffd84a',8);
+ MAPS.forEach((m,i)=>{const x=8+(i%3)*124,y=17+((i/3)|0)*66,lock=!unlocked(i);
+  button('m'+i,x,y,120,62,'',()=>{if(lock){SFX.block&&SFX.block();return;}SFX.confirm();startMap(i,diffSel,!!modeSel);},{kb:1,dis:lock,c1:m.bonus&&!lock?'#5a3a8a':undefined,c2:m.bonus&&!lock?'#1e1034':undefined});
+  X.fillStyle='#120a18';X.fillRect(x+3,y+3,58,33.5);X.drawImage(mapCan(i),x+4,y+4,56,31.5);
+  if(lock){X.fillStyle='rgba(0,0,0,.65)';X.fillRect(x+4,y+4,56,31.5);lockIcon(x+32,y+19);}
+  text(m.name,x+64,y+4,lock?'#aaa':'#fff',6);wrapText(m.sub,x+64,y+13,54,lock?'#888':'#ffd84a',4,6);
+  if(modeSel)text(SAVE.surv[i]?'record : vague '+SAVE.surv[i]:'pas encore joué',x+4,y+40,'#ff9a4a',5);else text(m.waves.length+' vagues'+(m.alt?' · 2 rues':''),x+4,y+40,'#9fdcff',5);
+  if(!modeSel){for(let s=0;s<3;s++)star(x+9+s*11,y+53,4.2,s<starsOf(i,diffSel)?DIFF[diffSel].col:'#555');for(let d=0;d<3;d++){X.fillStyle='#120a18';X.fillRect(x+44+d*5,y+50,4,4);X.fillStyle=starsOf(i,d)?DIFF[d].col:'#3a3a48';X.fillRect(x+44.5+d*5,y+50.5,3,3);}}
+  if(m.bonus){panel(x+82,y+47,34,11,{c1:'#c8281e',c2:'#6a1010',bd:'#fff',studs:false});text('BONUS',x+99,y+48.5,'#fff',5,'center',null);}});
+ ['CAMPAGNE','SURVIE'].forEach((n,k)=>{const on=modeSel===k;button('md'+k,8+k*62,151,60,15,n,()=>{modeSel=k;SFX.blip();},{kb:1,size:6,c1:on?(k?'#d86a1a':'#2a9a3a'):'#2a3a7a',c2:on?(k?'#6a2a08':'#0e4a18'):'#0e1434',bd:on?'#fff':'#ffd84a'});});
+ DIFF.forEach((D,d)=>{const on=d===diffSel;button('d'+d,136+d*82,151,78,15,D.name,()=>{diffSel=d;SAVE.diff=d;persist();SFX.blip();},{kb:1,size:6,c1:on?D.col:'#2a3a7a',c2:on?shade(D.col,.45):'#0e1434',bd:on?'#fff':'#ffd84a'});});
+ text(modeSel?'Survie : vagues sans fin sur le quartier choisi. Tiens le plus longtemps possible !':DIFF[diffSel].desc,W/2,171,'#ddd',5,'center',null);
+ if(modeSel)text('Mode '+DIFF[diffSel].name.toLowerCase()+' · le pointage compte dans les records',W/2,180,'#aaa',5,'center',null);
+ button('mp_back',8,194,60,14,'◀ TITRE',()=>{state='title';menuSel=0;playSong('title');},{kb:1,size:6});
+ button('mp_rec',W-76,194,68,14,'RECORDS',()=>{state='scores';SFX.blip();},{kb:1,size:6});}
+function drawScores(){skyline(T);dim(.75);title('RECORDS DE LA TRIBU',W/2,8,'#ffd84a',10);panel(14,26,W-28,158,{a:.85});
+ const cols=[[22,'#'],[40,'POINTAGE'],[96,'MODE'],[146,'QUARTIER'],[234,'DIFFICULTÉ'],[292,'VAGUE'],[322,'DATE']];cols.forEach(([x,n])=>text(n,x,31,'#9fdcff',5,'left',null));
+ if(!SAVE.scores.length)text('Aucun record pour l\'instant : gagne un quartier ou joue en Survie !',W/2,100,'#fff',6,'center');
+ SAVE.scores.forEach((e,i)=>{const y=42+i*14,c=i===0?'#ffd84a':i<3?'#fff':'#ccc';if(i%2===0){X.fillStyle='rgba(255,255,255,.06)';X.fillRect(18,y-2,W-36,13);}
+  text(String(i+1),22,y,c,6);text(String(e.s),40,y,c,6);text(e.mode,96,y,e.mode==='SURVIE'?'#ff9a4a':'#7fdf7f',5,'left',null);text(e.map,146,y+.5,c,5,'left',null);text(DIFF[e.diff].name,234,y+.5,DIFF[e.diff].col,5,'left',null);text(String(e.w),300,y,c,6);text(e.d,322,y+.5,'#aaa',5,'left',null);});
+ button('sc_back',8,194,60,14,'◀ RETOUR',()=>{state='title';menuSel=0;},{kb:1,size:6});}
 function drawEnd(){G.endT=(G.endT||0)+1/60;drawPlay(0);X.fillStyle='rgba(0,0,20,.55)';X.fillRect(0,0,W,H);const win=state==='win';
  panel(W/2-120,36,240,132,win?{}:{c1:'#5a1a1a',c2:'#2a0a0a',bd:'#ff6a4a'});
- text('MODE '+G.D.name,W/2,148,G.D.col,6,'center');
+ text((G.surv?'SURVIE · ':'MODE ')+G.D.name,W/2,150,G.D.col,6,'center');
+ if(G.score)text('POINTAGE : '+G.score+(G.rank>=0?'   ·   RECORD n° '+(G.rank+1)+' !':''),W/2,114,G.rank===0?'#ffd84a':'#9fdcff',6,'center');
  if(win){title(G.m.name+' TIENT LE COUP !',W/2,44,'#ffd84a',8);for(let s=0;s<3;s++){const p=Math.min(1,Math.max(0,(G.endT||0)*2-s*.5));star(W/2-18+s*18,66,6*(p<1?p*1.3:1),s<G.stars?'#ffd84a':'#555');}}
+ else if(G.surv){title('SURVIE TERMINÉE',W/2,44,'#ff9a4a',8);text('La Tribu a tenu '+Math.max(0,G.wave-1)+' vagues complètes.',W/2,60,'#fff',6,'center');}
  else{title('LES RAILS SONT POSÉS...',W/2,44,'#ff8a6a',8);text("Le chantier a atteint l'hôtel de ville.",W/2,60,'#fff',6,'center');}
  text('COÛT DU PROJET : '+fmtG(G.cost),W/2,80,'#ff6a4a',8,'center');text('(budget annoncé : '+fmtG(BUDGET0)+')',W/2,91,'#ccc',6,'center');
  text('Chantiers arrêtés : '+G.kills+'   ·   Patience : '+G.patience+'/'+G.pat0,W/2,103,'#fff',6,'center');
- if(win&&G.mi<2)button('e_next',W/2-104,128,100,18,'QUARTIER SUIVANT',()=>{startMap(G.mi+1);},{kb:1,size:6});
- else button('e_retry',W/2-104,128,100,18,'RÉESSAYER',()=>{startMap(G.mi);},{kb:1});
+ if(win&&G.mi+1<MAPS.length)button('e_next',W/2-104,128,100,18,'QUARTIER SUIVANT',()=>{startMap(G.mi+1);},{kb:1,size:6});
+ else button('e_retry',W/2-104,128,100,18,'RÉESSAYER',()=>{startMap(G.mi,G.diff,G.surv);},{kb:1});
  button('e_maps',W/2+4,128,100,18,'QUARTIERS',()=>{state='maps';menuSel=0;playSong('select');},{kb:1});}
 function drawEnding(){skyline(T);dim(.1);snowOverlay(1/60);sh0(280,200,44,4);spr(SPR.tram[0],280,202,-1,1.3);spr(SPR.mayor_idle[0],288,202-SPR.tram[0].height/SPR.tram[0].r*1.3+6,-1,1.3);
  for(let k=0;k<6;k++){const t=(T*.6+k/6)%1;X.globalAlpha=1-t;spr(SPR.puff[2],262+Math.sin(T*2+k)*4-t*26,160-t*44,1,.6+t*1.2);}X.globalAlpha=1;
  lineup(204,1.3,1);
  panel(20,14,W-40,74);title('VICTOIRE DE LA TRIBU !',W/2,20,'#ffd84a',10);
- let y=wrapText("Le tramway est tombé en panne avant même son inauguration. Le Maire Tramway annonce, ému... une nouvelle étude de faisabilité de 2 G$.",30,36,W-60,'#fff',6,9);
- text('COÛT FINAL DU PROJET : '+fmtG(G.cost),W/2,y+3,'#ff6a4a',8,'center');text('Merci d\'avoir défendu Québec !',W/2,y+15,'#9fdcff',6,'center');
+ let y=wrapText(G.m.final?"Même sur les ponts, La Tribu n'a pas lâché ! Le Maire Tramway range ses ciseaux d'inauguration et annonce... un téléphérique. Coût : à déterminer.":"Le tramway est tombé en panne avant même son inauguration. Le Maire Tramway annonce, ému... une nouvelle étude de faisabilité de 2 G$.",30,36,W-60,'#fff',6,9);
+ text('COÛT FINAL DU PROJET : '+fmtG(G.cost),W/2,y+3,'#ff6a4a',8,'center');text(G.m.final?'Merci d\'avoir défendu Québec !':'Quartiers bonus débloqués : Limoilou, Charlesbourg, Les ponts !',W/2,y+15,'#9fdcff',6,'center');
  button('end_t',W/2-50,H-24,100,16,'RETOUR AU TITRE',()=>{state='title';menuSel=0;playSong('title');},{kb:1,size:6});}
 
 // ---------- ENTRÉES ----------
@@ -453,9 +489,9 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)
 function tick(dt){T+=dt;pollPad();if(state==='play'&&!paused){acc+=dt*speed;let n=0;while(acc>=STEP&&n<8){update(STEP);acc-=STEP;n++;}if(n>=8)acc=0;}
  BTN=[];X.setTransform(2,0,0,2,0,0);X.imageSmoothingEnabled=false;X.clearRect(0,0,W,H);
  if(state==='title')drawTitle(dt);else if(state==='intro')drawIntro();else if(state==='help')drawHelp();else if(state==='maps')drawMaps();
- else if(state==='play')drawPlay(dt);else if(state==='win'||state==='lose')drawEnd();else if(state==='ending')drawEnding();}
+ else if(state==='scores')drawScores();else if(state==='play')drawPlay(dt);else if(state==='win'||state==='lose')drawEnd();else if(state==='ending')drawEnding();}
 requestAnimationFrame(frame);playSong('title');
 // API de test (bot Playwright) : simulation accélérée sans rendu
-window.__game={DIFF,get diff(){return diffSel;},set diff(v){diffSel=v;},fonts:FONTS_OK,IMG,get G(){return G;},get state(){return state;},set state(v){state=v;},MAPS,DEFS,DKEYS,EN,startMap,build,upgrade,sell,nextWave,canCall,distPath,distAll,power,powerReady,POW,
+window.__game={DIFF,get diff(){return diffSel;},set diff(v){diffSel=v;},fonts:FONTS_OK,IMG,get G(){return G;},get state(){return state;},set state(v){state=v;},MAPS,DEFS,DKEYS,EN,get mode(){return modeSel;},set mode(v){modeSel=v;},get SAVE(){return SAVE;},genWave,startMap,build,upgrade,sell,nextWave,canCall,distPath,distAll,power,powerReady,POW,
  optPos,sim(frames){for(let i=0;i<frames&&state==='play';i++)update(STEP);return state;},tap,act,
  render(){BTN=[];X.setTransform(2,0,0,2,0,0);tick(0);}};
